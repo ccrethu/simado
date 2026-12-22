@@ -400,6 +400,30 @@ void main() {
     double below(WidgetTester tester, Finder pane, Finder text) =>
         tester.getTopLeft(text).dy - tester.getTopLeft(pane).dy;
 
+    testWidgets('a file that takes the place of the empty document scrolls '
+        'together too', (tester) async {
+      // The file's text field is there before the empty one is gone,
+      // which must not take the new one off the preview.
+      await pumpAppWithFiles(tester, [file('long.md', long)]);
+      await tester.pumpAndSettle();
+      expect(tab('long.md'), findsOneWidget);
+      final text = position(tester, editor);
+      final page = position(tester, preview);
+
+      text.jumpTo(30 * linesPerSection * lineHeight(text, long));
+      await tester.pump();
+      final heading = find.descendant(
+        of: preview,
+        matching: find.text('Section 30'),
+      );
+      // The heading has some room above it in its block.
+      expect(below(tester, preview, heading), closeTo(Preview.padding, 20));
+
+      page.jumpTo(0);
+      await tester.pump();
+      expect(text.pixels, 0);
+    });
+
     testWidgets('another size of the text keeps both at the same place', (
       tester,
     ) async {

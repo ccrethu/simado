@@ -26,33 +26,49 @@ class ScrollSync {
   /// the user.
   bool _moving = false;
 
-  /// The text field that is shown, or none: its scroll position and how
-  /// it finds the height of lines. Call [editorChanged] once it is laid
-  /// out.
+  /// The text field that is shown: its scroll position and how it finds
+  /// the height of lines. Call [editorChanged] once it is laid out.
   void setEditor(
-    ScrollController? controller,
-    List<double> Function(List<int> lines)? topsOf,
+    ScrollController controller,
+    List<double> Function(List<int> lines) topsOf,
   ) {
     if (!identical(_editor, controller)) {
       _editor?.removeListener(_editorScrolled);
       _editor = controller;
-      controller?.addListener(_editorScrolled);
+      controller.addListener(_editorScrolled);
     }
     _editorTops = topsOf;
     // Not followed from here: this is called while widgets are built.
     _editorMap = null;
   }
 
-  /// The preview's scroll position, or none while it is not shown.
-  void setPreview(ScrollController? controller) {
+  /// The text field with [controller] is not shown any more. Nothing
+  /// happens when another one has taken its place by now: a new field
+  /// is there before the one it replaces is gone.
+  void removeEditor(ScrollController controller) {
+    if (!identical(_editor, controller)) return;
+    controller.removeListener(_editorScrolled);
+    _editor = null;
+    _editorTops = null;
+    _editorMap = null;
+  }
+
+  /// The preview's scroll position.
+  void setPreview(ScrollController controller) {
     if (identical(_preview, controller)) return;
     _preview?.removeListener(_previewScrolled);
     _preview = controller;
-    controller?.addListener(_previewScrolled);
-    if (controller == null) {
-      _lines = null;
-      _previewMap = null;
-    }
+    controller.addListener(_previewScrolled);
+  }
+
+  /// The preview with [controller] is not shown any more; as with
+  /// [removeEditor], unless another one has taken its place.
+  void removePreview(ScrollController controller) {
+    if (!identical(_preview, controller)) return;
+    controller.removeListener(_previewScrolled);
+    _preview = null;
+    _lines = null;
+    _previewMap = null;
   }
 
   /// Where the preview has drawn the blocks: the [lines] they start on

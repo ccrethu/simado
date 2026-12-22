@@ -145,7 +145,7 @@ class _PreviewState extends State<Preview> {
       _blocks = _split(widget.text);
     }
     if (!identical(old.sync, widget.sync)) {
-      old.sync?.setPreview(null);
+      old.sync?.removePreview(_scroll);
       widget.sync?.setPreview(_scroll);
     }
     _measureAfterLayout();
@@ -153,7 +153,7 @@ class _PreviewState extends State<Preview> {
 
   @override
   void dispose() {
-    widget.sync?.setPreview(null);
+    widget.sync?.removePreview(_scroll);
     _scroll.dispose();
     super.dispose();
   }

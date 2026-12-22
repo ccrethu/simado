@@ -71,7 +71,7 @@ class _EditorFieldState extends State<EditorField> {
   }
 
   void _deactivate() {
-    widget.sync.setEditor(null, null);
+    widget.sync.removeEditor(_scroll);
   }
 
   /// The heights the [lines] of the text start at in the scrolled text,
@@ -119,7 +119,7 @@ class _EditorFieldState extends State<EditorField> {
 
   @override
   void dispose() {
-    if (widget.active) widget.sync.setEditor(null, null);
+    widget.sync.removeEditor(_scroll);
     _scroll.dispose();
     _focus.dispose();
     super.dispose();
