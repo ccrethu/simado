@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/themes.dart';
 
-/// One theme to choose: a small sample in its colours with its name.
+/// One theme to choose: a small sample in its colours with its name. It
+/// takes the width it is given.
 class ThemeTile extends StatelessWidget {
   const ThemeTile({
     super.key,
@@ -23,66 +24,58 @@ class ThemeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = buildTheme(preset, brightness).colorScheme;
     final frame = Theme.of(context).colorScheme;
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(8),
-      side: BorderSide(
-        color: selected ? frame.primary : frame.outlineVariant,
-        width: selected ? 2 : 1,
-      ),
-    );
     return Semantics(
       button: true,
       selected: selected,
       child: Material(
         color: colors.surface,
-        shape: shape,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(
+            color: selected ? frame.primary : frame.outlineVariant,
+            width: selected ? 2 : 1,
+          ),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: SizedBox(
-            width: 112,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        'Aa', // l10n-ignore: a sample of letters, no text
-                        style: TextStyle(
-                          color: colors.onSurface,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Column(
+              spacing: 6,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  spacing: 5,
+                  children: [
+                    for (final color in [
+                      colors.onSurface,
+                      colors.primary,
+                      colors.onSurfaceVariant,
+                      colors.surfaceContainerHighest,
+                    ])
+                      Container(
+                        width: 14,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: colors.outlineVariant),
                         ),
                       ),
-                      const Spacer(),
-                      for (final color in [
-                        colors.primary,
-                        colors.onSurfaceVariant,
-                        colors.surfaceContainerHighest,
-                      ])
-                        Container(
-                          width: 12,
-                          height: 12,
-                          margin: const EdgeInsets.only(left: 4),
-                          decoration: BoxDecoration(
-                            color: color,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: colors.outlineVariant),
-                          ),
-                        ),
-                    ],
+                  ],
+                ),
+                Text(
+                  preset.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: colors.onSurface,
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    preset.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: colors.onSurface, fontSize: 13),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

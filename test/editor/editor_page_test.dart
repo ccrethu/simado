@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:simado/editor/recent_files.dart';
 import 'package:simado/editor/tab_strip.dart';
+import 'package:simado/editor/view_mode.dart';
 import 'package:simado/settings/settings.dart';
 
 import '../support.dart';
@@ -86,6 +87,32 @@ void main() {
     expect(find.byType(Markdown), findsOneWidget);
     // The text was kept while only the preview was shown.
     expect(find.text('# Hello'), findsOneWidget);
+  });
+
+  testWidgets('the switch in the bar changes the view as the menu does', (
+    tester,
+  ) async {
+    await tester.pumpWidget(testApp());
+
+    await tester.tap(find.byTooltip('Preview only'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('editor')), findsNothing);
+    expect(find.byType(Markdown), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Text only'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('editor')), findsOneWidget);
+    expect(find.byType(Markdown), findsNothing);
+
+    // The menu shows the same view as chosen.
+    await openMenu(tester);
+    final chosen = tester.widget<RadioMenuButton<bool>>(
+      find.ancestor(
+        of: find.text('Text only'),
+        matching: find.byType(RadioMenuButton<bool>),
+      ),
+    );
+    expect(chosen.groupValue, isTrue);
   });
 
   testWidgets('files given at the start are opened in tabs', (tester) async {
@@ -201,20 +228,34 @@ void main() {
     expect(recent.isEmpty, isTrue);
   });
 
-  testWidgets('the tabs are above the text or below it', (tester) async {
+  testWidgets('the tabs, the view switch and the menu button are above the '
+      'text or below it', (tester) async {
     final settings = Settings();
     await tester.pumpWidget(testApp(settings: settings));
     double top(Finder finder) => tester.getTopLeft(finder).dy;
     final tabs = find.byType(TabStrip);
     final editor = find.byKey(const Key('editor'));
-    expect(top(tabs), lessThan(top(editor)));
+    final menu = find.byTooltip('Menu');
+    final views = find.byType(ViewSwitch);
+    for (final part in [tabs, menu, views]) {
+      expect(top(part), lessThan(top(editor)));
+    }
 
     await chooseFromMenu(tester, 'Settings…');
     await tester.ensureVisible(find.text('Bottom'));
     await tester.tap(find.text('Bottom'));
     await tester.pumpAndSettle();
     expect(settings.tabsPosition, TabsPosition.bottom);
-    expect(top(tabs), greaterThan(top(editor)));
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    for (final part in [tabs, menu, views]) {
+      expect(top(part), greaterThan(top(editor)));
+    }
+
+    // Down there the menu opens upwards and stays inside the window.
+    await openMenu(tester);
+    expect(tester.getRect(find.text('Quit')).bottom, lessThan(600));
+    expect(tester.getRect(find.text('New')).top, greaterThan(0));
   });
 
   testWidgets('the settings change the language, the theme and the mode', (

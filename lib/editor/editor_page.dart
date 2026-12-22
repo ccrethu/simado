@@ -22,13 +22,11 @@ import 'recent_files.dart';
 import 'status_bar.dart';
 import 'tab_strip.dart';
 import 'unsaved_dialog.dart';
+import 'view_mode.dart';
 
-/// What the window shows of the document.
-enum ViewMode { edit, split, preview }
-
-/// The window: a bar with the open documents as tabs and the menu button,
-/// the text of one document and its preview side by side, and a line with
-/// the document's state.
+/// The window: a bar with the open documents as tabs, the switch between
+/// the views and the menu button; the text of one document and its
+/// preview side by side; and a line with the document's state.
 class EditorPage extends StatefulWidget {
   const EditorPage({
     super.key,
@@ -201,13 +199,11 @@ class _EditorPageState extends State<EditorPage> {
   List<List<Command>> _commands(AppLocalizations l) {
     final active = _documents.active;
     final recent = widget.recent;
-    Command view(ViewMode mode, String label, LogicalKeyboardKey key) =>
-        Command(
-          label: label,
-          shortcut: commandKey(key),
-          selected: _mode == mode,
-          run: () => _setMode(mode),
-        );
+    const viewKeys = [
+      LogicalKeyboardKey.digit1,
+      LogicalKeyboardKey.digit2,
+      LogicalKeyboardKey.digit3,
+    ];
     Command tab(String label, int steps) => Command(
       label: label,
       icon: steps > 0 ? Icons.arrow_forward : Icons.arrow_back,
@@ -281,9 +277,13 @@ class _EditorPageState extends State<EditorPage> {
         ),
       ],
       [
-        view(ViewMode.edit, l.menuViewEdit, LogicalKeyboardKey.digit1),
-        view(ViewMode.split, l.menuViewSplit, LogicalKeyboardKey.digit2),
-        view(ViewMode.preview, l.menuViewPreview, LogicalKeyboardKey.digit3),
+        for (final mode in ViewMode.values)
+          Command(
+            label: mode.label(l),
+            shortcut: commandKey(viewKeys[mode.index]),
+            selected: _mode == mode,
+            run: () => _setMode(mode),
+          ),
       ],
       [tab(l.menuNextTab, 1), tab(l.menuPreviousTab, -1)],
       [
@@ -322,7 +322,19 @@ class _EditorPageState extends State<EditorPage> {
           onClose: _close,
           atBottom: tabsAtBottom,
         );
-        final menu = EditorMenu(tooltip: l.menu, groups: commands);
+        // The tabs, the switch between the views and the menu button
+        // share one bar, above the text or below it.
+        final bar = PaneBar(
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ViewSwitch(mode: _mode, onChanged: _setMode),
+              const SizedBox(width: 4),
+              EditorMenu(tooltip: l.menu, groups: commands),
+            ],
+          ),
+          child: tabs,
+        );
         return CallbackShortcuts(
           bindings: shortcutsOf(commands),
           child: Scaffold(
@@ -330,20 +342,9 @@ class _EditorPageState extends State<EditorPage> {
               focusNode: _pageFocus,
               child: Column(
                 children: [
-                  // The menu button is always above the text: beside the
-                  // tabs, or beside the document's name when they are below.
-                  PaneBar(
-                    trailing: menu,
-                    child: tabsAtBottom
-                        ? _BarTitle(active.name ?? l.untitled)
-                        : tabs,
-                  ),
-                  const Divider(height: 1),
+                  if (!tabsAtBottom) ...[bar, const Divider(height: 1)],
                   Expanded(child: _panes()),
-                  if (tabsAtBottom) ...[
-                    const Divider(height: 1),
-                    PaneBar(child: tabs),
-                  ],
+                  if (tabsAtBottom) ...[const Divider(height: 1), bar],
                   const Divider(height: 1),
                   StatusBar(document: active),
                 ],
@@ -383,33 +384,6 @@ class _EditorPageState extends State<EditorPage> {
         if (_mode == ViewMode.split) const VerticalDivider(width: 1),
         if (_mode != ViewMode.edit) Expanded(child: preview),
       ],
-    );
-  }
-}
-
-/// The name of the document being shown, in the bar above the text while
-/// the tabs are below it.
-class _BarTitle extends StatelessWidget {
-  const _BarTitle(this.name);
-
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Text(
-          name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.bodyMedium!.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ),
     );
   }
 }

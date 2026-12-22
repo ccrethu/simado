@@ -24,15 +24,15 @@ class SettingsDialog extends StatelessWidget {
     final l = context.l10n;
     final brightness = Theme.of(context).brightness;
     return AlertDialog(
-      title: Text(l.settingsTitle),
+      title: Text(l.settingsTitle, textAlign: TextAlign.center),
+      contentPadding: const EdgeInsets.fromLTRB(32, 20, 32, 8),
       content: SizedBox(
-        width: 480,
+        width: 460,
         child: ListenableBuilder(
           listenable: settings,
           builder: (context, _) => SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 24,
               children: [
                 _Section(
@@ -54,9 +54,8 @@ class SettingsDialog extends StatelessWidget {
                 ),
                 _Section(
                   title: l.settingsTheme,
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                  child: _Grid(
+                    columns: 3,
                     children: [
                       for (final preset in themePresets)
                         ThemeTile(
@@ -99,6 +98,8 @@ class SettingsDialog extends StatelessWidget {
           ),
         ),
       ),
+      actionsAlignment: MainAxisAlignment.center,
+      actionsPadding: const EdgeInsets.fromLTRB(32, 12, 32, 24),
       actions: [
         FilledButton(
           autofocus: true,
@@ -110,7 +111,8 @@ class SettingsDialog extends StatelessWidget {
   }
 }
 
-/// A part of the settings: its title above what is set there.
+/// A part of the settings: its title, centred, above what is set there,
+/// which takes the full width. So all parts have the same edges.
 class _Section extends StatelessWidget {
   const _Section({required this.title, required this.child});
 
@@ -119,18 +121,56 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 8,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
       children: [
-        Text(title, style: Theme.of(context).textTheme.titleSmall),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.labelLarge!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
         child,
       ],
     );
   }
 }
 
-/// One of a few [options] (value and its label), all visible side by side.
+/// [children] in rows of [columns], all of the same width; a last row
+/// that is not full stays in the middle.
+class _Grid extends StatelessWidget {
+  const _Grid({required this.columns, required this.children});
+
+  static const _gap = 8.0;
+
+  final int columns;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = (constraints.maxWidth - _gap * (columns - 1)) / columns;
+        return Wrap(
+          alignment: WrapAlignment.center,
+          spacing: _gap,
+          runSpacing: _gap,
+          children: [
+            for (final child in children)
+              // A hair less, so that rounding never breaks a row early.
+              SizedBox(width: width.floorToDouble(), child: child),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// One of a few [options] (value and its label), all visible side by side
+/// over the full width.
 class _Choice<T> extends StatelessWidget {
   const _Choice({
     required this.options,
@@ -148,6 +188,8 @@ class _Choice<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return SegmentedButton<T>(
       showSelectedIcon: false,
+      // All options share the full width evenly.
+      expandedInsets: EdgeInsets.zero,
       segments: [
         for (final MapEntry(:key, :value) in options.entries)
           ButtonSegment(

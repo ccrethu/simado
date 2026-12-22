@@ -16,8 +16,8 @@ You write plain Markdown on the left and see the formatted page on the right.
 - A file's Windows line ends and byte order mark are kept as they were.
 - `simado notes.md plan.md` opens files from the command line.
 
-Everything is in the menu (the button at the top right, above the text), and on the
-keyboard:
+One bar holds the tabs, a switch between the three views and the menu button. Everything
+is in that menu, and on the keyboard:
 
 | Keys           | Command           |
 | -------------- | ----------------- |
@@ -41,7 +41,8 @@ On a Mac the keys are with ⌘ in place of Ctrl, except the two for the tabs.
 - **Appearance:** light, dark, or as the system is set.
 - **Theme:** Simado, Solarized, Gruvbox, Nord, Catppuccin, GitHub, Tokyo Night, One and
   Rosé Pine, each with a light and a dark form.
-- **Tabs:** above the text or below it.
+- **Tabs:** the bar with the tabs, the view switch and the menu button is above the text
+  or below it.
 - **Language:** English or German, or the system's language.
 
 A choice applies at once and is kept for the next start.
@@ -85,7 +86,7 @@ flutter test test/visual/screens_render_test.dart --dart-define=RENDER_SCREENS=t
 | ------------------------ | ---------------------------------------------------------------- |
 | `packages/simado_text/`  | Pure Dart: a text file's line ends and byte order mark, counting words, line and column |
 | `lib/main.dart`, `lib/app.dart` | Start, and the app with its theme and language            |
-| `lib/editor/`            | The window: open documents, tabs, commands, menu, recent files, preview, status line |
+| `lib/editor/`            | The window: open documents, the bar (tabs, view switch, menu), commands, recent files, preview, status line |
 | `lib/settings/`          | What the user chose, where it is kept, and the settings window   |
 | `lib/theme/`             | The themes and the fixed-width font                              |
 | `lib/texts/`             | `context.l10n`, the way to the translated texts                  |

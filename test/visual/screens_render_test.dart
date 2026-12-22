@@ -115,6 +115,8 @@ void main() {
     settings.tabsPosition = TabsPosition.bottom;
     await tester.pumpAndSettle();
     await _shot(tester, 'window_tabs_bottom');
+    await openMenu(tester);
+    await _shot(tester, 'menu_tabs_bottom');
   });
 
   testWidgets('the settings, light and in German and dark', skip: !_render, (
