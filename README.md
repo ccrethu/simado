@@ -13,6 +13,10 @@ You write plain Markdown on the left and see the formatted page on the right.
   heading, paragraph or table at the top of one is at the top of the other.
 - The preview follows while you type: headings, lists, task lists, tables, quotes,
   code, links, and pictures that lie next to the file.
+- Formulas in LaTeX: `$a^2 + b^2$` or `\(…\)` inside a line, `$$…$$` or `\[…\]` set
+  off, and as a block of their own between two lines of `$$`. A price like $5 stays a
+  price; `\$` is a plain dollar sign. A formula with a mistake is shown as its source
+  in red.
 - It asks before changes are lost: when a tab or the window is closed.
 - A file's Windows line ends and byte order mark are kept as they were.
 - `simado notes.md plan.md` opens files from the command line.
@@ -83,9 +87,9 @@ flutter test test/visual/screens_render_test.dart --dart-define=RENDER_SCREENS=t
 
 | Where                    | What is in it                                                    |
 | ------------------------ | ---------------------------------------------------------------- |
-| `packages/simado_text/`  | Pure Dart: a text file's line ends and byte order mark; counting words, line and column; Markdown cut into its blocks |
+| `packages/simado_text/`  | Pure Dart: a text file's line ends and byte order mark; counting words, line and column; Markdown cut into its blocks; the rules for formulas |
 | `lib/main.dart`, `lib/app.dart` | Start, and the app with its theme and language            |
-| `lib/editor/`            | The window: open documents, the bar (tabs, view switch, menu), commands, recent files, text field, preview and their scrolling together, status line |
+| `lib/editor/`            | The window: open documents, the bar (tabs, view switch, menu), commands, recent files, text field, preview (with formulas) and their scrolling together, status line |
 | `lib/settings/`          | What the user chose, where it is kept, and the settings window   |
 | `lib/theme/`             | The themes and the fixed-width font                              |
 | `lib/texts/`             | `context.l10n`, the way to the translated texts                  |

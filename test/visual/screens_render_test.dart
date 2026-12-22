@@ -40,6 +40,12 @@ Notes for the **spring meeting**, see the [plan](https://example.org).
 ```
 simado notes.md
 ```
+
+Beds need \$a \\cdot b\$ of soil, about \$5 each:
+
+\$\$
+V = \\frac{a \\cdot b \\cdot h}{2} + \\sqrt{x^2 + y^2}
+\$\$
 ''';
 
 Future<void> _shot(WidgetTester tester, String name) async {

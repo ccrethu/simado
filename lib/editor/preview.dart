@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
 import 'package:simado_text/simado_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../theme/monospace.dart';
 import 'document.dart';
+import 'math_builder.dart';
 import 'scroll_sync.dart';
 
 /// The preview of [document], following its text a moment after the last
@@ -98,6 +100,15 @@ class Preview extends StatefulWidget {
 }
 
 class _PreviewState extends State<Preview> {
+  /// What the page knows beyond plain Markdown: formulas, as blocks
+  /// between lines of "$$" and inside a line. The blocks are cut with
+  /// the same rules as they are drawn with.
+  static const List<md.BlockSyntax> _blockSyntaxes = [MathBlockSyntax()];
+  static final List<md.InlineSyntax> _inlineSyntaxes = [MathInlineSyntax()];
+
+  static MarkdownBlocks _split(String text) =>
+      MarkdownBlocks.split(text, blockSyntaxes: _blockSyntaxes);
+
   final _scroll = ScrollController();
   final _column = GlobalKey();
   late MarkdownBlocks _blocks;
@@ -105,7 +116,7 @@ class _PreviewState extends State<Preview> {
   @override
   void initState() {
     super.initState();
-    _blocks = MarkdownBlocks.split(widget.text);
+    _blocks = _split(widget.text);
     widget.sync?.setPreview(_scroll);
     _measureAfterLayout();
   }
@@ -114,7 +125,7 @@ class _PreviewState extends State<Preview> {
   void didUpdateWidget(Preview old) {
     super.didUpdateWidget(old);
     if (old.text != widget.text) {
-      _blocks = MarkdownBlocks.split(widget.text);
+      _blocks = _split(widget.text);
     }
     if (!identical(old.sync, widget.sync)) {
       old.sync?.setPreview(null);
@@ -158,7 +169,9 @@ class _PreviewState extends State<Preview> {
 
   @override
   Widget build(BuildContext context) {
-    final styles = _styles(Theme.of(context));
+    final theme = Theme.of(context);
+    final styles = _styles(theme);
+    final errors = theme.colorScheme.error;
     return LayoutBuilder(
       builder: (context, constraints) {
         // The same block twice (two equal lines) needs two keys: each is
@@ -194,6 +207,19 @@ class _PreviewState extends State<Preview> {
                         )),
                         data: _blocks.sourceOf(block),
                         imageDirectory: widget.folder,
+                        blockSyntaxes: _blockSyntaxes,
+                        inlineSyntaxes: _inlineSyntaxes,
+                        builders: {
+                          MathInlineSyntax.tag: MathBuilder(
+                            style: styles.p!,
+                            errorColor: errors,
+                          ),
+                          MathBlockSyntax.tag: MathBuilder(
+                            style: styles.p!,
+                            errorColor: errors,
+                            block: true,
+                          ),
+                        },
                         // All styles are given here: the package would
                         // take the rest from the theme of Flutter's
                         // former Material library, which this app does

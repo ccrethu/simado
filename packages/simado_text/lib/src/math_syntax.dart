@@ -51,3 +51,60 @@ class MathInlineSyntax extends md.InlineSyntax {
     return true;
   }
 }
+
+/// A formula that stands on its own, set off from the text:
+///
+///     $$                      \[
+///     E = mc^2        or      E = mc^2
+///     $$                      \]
+///
+/// or all on one line (`$$E = mc^2$$`, `\[E = mc^2\]`) with nothing else
+/// on it. Empty lines inside belong to the formula. A block that is not
+/// closed reaches to the end of the text, as a code block does.
+///
+/// It becomes an element with the tag [tag] and its LaTeX source as text.
+class MathBlockSyntax extends md.BlockSyntax {
+  const MathBlockSyntax();
+
+  static const tag = 'mathblock';
+
+  static final _dollarLine = RegExp(r'^ {0,3}\$\$(.+)\$\$\s*$');
+  static final _bracketLine = RegExp(r'^ {0,3}\\\[(.+)\\\]\s*$');
+  static final _dollarFence = RegExp(r'^ {0,3}\$\$\s*$');
+  static final _bracketOpen = RegExp(r'^ {0,3}\\\[\s*$');
+  static final _bracketClose = RegExp(r'^ {0,3}\\\]\s*$');
+
+  @override
+  RegExp get pattern => RegExp(r'^ {0,3}(?:\$\$|\\\[)');
+
+  @override
+  bool canParse(md.BlockParser parser) {
+    final line = parser.current.content;
+    return _dollarFence.hasMatch(line) ||
+        _bracketOpen.hasMatch(line) ||
+        _dollarLine.hasMatch(line) ||
+        _bracketLine.hasMatch(line);
+  }
+
+  @override
+  md.Node parse(md.BlockParser parser) {
+    final first = parser.current.content;
+    final oneLine =
+        _dollarLine.firstMatch(first) ?? _bracketLine.firstMatch(first);
+    parser.advance();
+    if (oneLine != null) return _formula(oneLine[1]!);
+
+    final close = _dollarFence.hasMatch(first) ? _dollarFence : _bracketClose;
+    final lines = <String>[];
+    while (!parser.isDone) {
+      final line = parser.current.content;
+      parser.advance();
+      if (close.hasMatch(line)) break;
+      lines.add(line);
+    }
+    return _formula(lines.join('\n'));
+  }
+
+  static md.Element _formula(String source) =>
+      md.Element.text(tag, source.trim());
+}

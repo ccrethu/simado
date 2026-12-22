@@ -70,33 +70,71 @@ void main() {
     expect(md.renderToHtml(nodes), isNot(contains('latex')));
   });
 
-  test(
-    'blocks of formulas are cut as one block when their syntax is given',
-    () {
-      const source = 'Before\n\n\$\$\na = b\n\nc = d\n\$\$\n\nAfter';
-      final cut = MarkdownBlocks.split(source, blockSyntaxes: [_Fence()]);
-      expect(
-        [for (final block in cut.blocks) (block.startLine, block.text)],
-        [(0, 'Before'), (2, '\$\$\na = b\n\nc = d\n\$\$'), (8, 'After')],
+  group('formula blocks', () {
+    List<(int, String)> cut(String source) => [
+      for (final block in MarkdownBlocks.split(
+        source,
+        blockSyntaxes: const [MathBlockSyntax()],
+      ).blocks)
+        (block.startLine, block.text),
+    ];
+
+    /// The formula blocks of [source] and the text that is left.
+    (List<String>, String) parse(String source) {
+      final document = md.Document(
+        blockSyntaxes: const [MathBlockSyntax()],
+        inlineSyntaxes: [MathInlineSyntax()],
+        encodeHtml: false,
       );
-    },
-  );
-}
-
-/// A block between two lines of "$$", as the app's formula blocks are.
-class _Fence extends md.BlockSyntax {
-  @override
-  RegExp get pattern => RegExp(r'^\$\$$');
-
-  @override
-  md.Node parse(md.BlockParser parser) {
-    parser.advance();
-    final lines = <String>[];
-    while (!parser.isDone && !pattern.hasMatch(parser.current.content)) {
-      lines.add(parser.current.content);
-      parser.advance();
+      final blocks = <String>[];
+      final rest = StringBuffer();
+      for (final node in document.parseLines(source.split('\n'))) {
+        if (node is md.Element && node.tag == MathBlockSyntax.tag) {
+          blocks.add(node.textContent);
+        } else {
+          rest.writeln(node.textContent);
+        }
+      }
+      return (blocks, rest.toString());
     }
-    if (!parser.isDone) parser.advance();
-    return md.Element.text('pre', lines.join('\n'));
-  }
+
+    test('between lines of dollar signs, empty lines inside', () {
+      const source = 'Before\n\n\$\$\na = b\n\nc = d\n\$\$\n\nAfter';
+      expect(cut(source), [
+        (0, 'Before'),
+        (2, '\$\$\na = b\n\nc = d\n\$\$'),
+        (8, 'After'),
+      ]);
+      expect(parse(source).$1, ['a = b\n\nc = d']);
+    });
+
+    test('between lines of brackets', () {
+      expect(parse('\\[\nx^2\n\\]\ntext').$1, ['x^2']);
+    });
+
+    test('on one line with nothing else', () {
+      expect(parse(r'$$E = mc^2$$').$1, ['E = mc^2']);
+      expect(parse(r'\[ \frac{1}{2} \]').$1, [r'\frac{1}{2}']);
+    });
+
+    test('right after a paragraph, without an empty line', () {
+      final (blocks, rest) = parse('So:\n\$\$\na\n\$\$\nand on.');
+      expect(blocks, ['a']);
+      expect(rest, contains('So:'));
+      expect(rest, contains('and on.'));
+    });
+
+    test('a line with text around a formula keeps its text', () {
+      final (blocks, rest) = parse(
+        r'A sum: $$\sum x$$ and an integral \[ \int x \]',
+      );
+      expect(blocks, isEmpty);
+      expect(rest, contains('A sum:'));
+      expect(rest, contains('and an integral'));
+    });
+
+    test('a block that is not closed reaches to the end', () {
+      expect(parse('\$\$\na\n\nb').$1, ['a\n\nb']);
+    });
+  });
 }

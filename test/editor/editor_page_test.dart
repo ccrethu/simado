@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:simado/editor/preview.dart';
@@ -414,5 +415,74 @@ void main() {
     expect(inPreview('[the plan]'), findsNothing);
     expect(inPreview('example.org'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  group('formulas', () {
+    Finder math() =>
+        find.descendant(of: find.byType(Preview), matching: find.byType(Math));
+
+    testWidgets('are drawn inside a line and as a block', (tester) async {
+      await tester.pumpWidget(testApp());
+      await typeText(
+        tester,
+        'With \$a^2 + b^2 = c^2\$ in the line.\n\n'
+        '\$\$\n\\frac{1}{2}\n\n+ x\n\$\$\n\nAfter.',
+      );
+      expect(math(), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+      // The block with an empty line inside is one block: the text after
+      // it is where it belongs.
+      expect(
+        find.descendant(
+          of: find.byType(Preview),
+          matching: find.text('After.'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('text around a formula on the same line stays', (tester) async {
+      await tester.pumpWidget(testApp());
+      await typeText(
+        tester,
+        'A sum: \$\$\\sum x\$\$ and an integral \\[ \\int x \\] here.',
+      );
+      expect(math(), findsNWidgets(2));
+      for (final part in ['A sum:', 'and an integral', 'here.']) {
+        expect(
+          find.descendant(
+            of: find.byType(Preview),
+            matching: find.textContaining(part, findRichText: true),
+          ),
+          findsWidgets,
+          reason: part,
+        );
+      }
+    });
+
+    testWidgets('money and brackets stay text', (tester) async {
+      await tester.pumpWidget(testApp());
+      await typeText(tester, 'It costs \$5 and \$10, see ( the note ).');
+      expect(math(), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(Preview),
+          matching: find.textContaining('( the note )'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a formula with a mistake does not break the page', (
+      tester,
+    ) async {
+      await tester.pumpWidget(testApp());
+      await typeText(tester, 'Broken \$\\frac{1\$ here.\n\nNext.');
+      expect(tester.takeException(), isNull);
+      expect(
+        find.descendant(of: find.byType(Preview), matching: find.text('Next.')),
+        findsOneWidget,
+      );
+    });
   });
 }
