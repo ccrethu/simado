@@ -1,10 +1,13 @@
 name: simado_text
-description: Text as Simado reads and writes it (line ends, byte order mark) and what can be counted in it, without Flutter.
+description: Text as Simado reads and writes it (line ends, byte order mark), what can be counted in it, and Markdown cut into blocks, without Flutter.
 publish_to: none
 resolution: workspace
 
 environment:
   sdk: ^3.14.2
+
+dependencies:
+  markdown: ^7.3.1
 
 dev_dependencies:
   lints: ^6.0.0

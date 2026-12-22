@@ -21,3 +21,13 @@ int countWords(String text) => _word.allMatches(text).length;
   }
   return (line: line, column: end - lineStart + 1);
 }
+
+/// Where each line of [text] starts: the offset of its first character,
+/// for the lines in order. A text always has one line.
+List<int> lineStarts(String text) {
+  final starts = [0];
+  for (var at = text.indexOf('\n'); at >= 0; at = text.indexOf('\n', at + 1)) {
+    starts.add(at + 1);
+  }
+  return starts;
+}

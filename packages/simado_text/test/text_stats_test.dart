@@ -25,4 +25,11 @@ void main() {
     expect(lineAndColumn('ab\nc', -1), (line: 1, column: 1));
     expect(lineAndColumn('ab\nc', 99), (line: 2, column: 2));
   });
+
+  test('each line has its start', () {
+    expect(lineStarts(''), [0]);
+    expect(lineStarts('ab'), [0]);
+    expect(lineStarts('ab\ncd\n\nxyz'), [0, 3, 6, 7]);
+    expect(lineStarts('ab\n'), [0, 3]);
+  });
 }
