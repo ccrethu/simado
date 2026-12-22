@@ -201,7 +201,6 @@ class _EditorPageState extends State<EditorPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     // Command on a Mac, Control elsewhere.
     final mac = defaultTargetPlatform == TargetPlatform.macOS;
     SingleActivator key(LogicalKeyboardKey key, {bool shift = false}) =>
@@ -216,23 +215,17 @@ class _EditorPageState extends State<EditorPage> {
       },
       child: ListenableBuilder(
         listenable: _document,
-        builder: (context, _) => Title(
-          title:
-              '${_document.modified ? '• ' : ''}'
-              '${_document.name ?? 'Untitled'} – Simado',
-          color: theme.colorScheme.primary,
-          child: Scaffold(
-            body: Focus(
-              autofocus: true,
-              child: Column(
-                children: [
-                  _toolbar(mac ? '⌘' : 'Ctrl+'),
-                  const Divider(height: 1),
-                  Expanded(child: _panes()),
-                  const Divider(height: 1),
-                  _StatusBar(document: _document),
-                ],
-              ),
+        builder: (context, _) => Scaffold(
+          body: Focus(
+            autofocus: true,
+            child: Column(
+              children: [
+                _toolbar(mac ? '⌘' : 'Ctrl+'),
+                const Divider(height: 1),
+                Expanded(child: _panes()),
+                const Divider(height: 1),
+                _StatusBar(document: _document),
+              ],
             ),
           ),
         ),

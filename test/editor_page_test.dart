@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -67,5 +69,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Untitled'), findsOneWidget);
     expect(find.text('draft'), findsNothing);
+  });
+
+  testWidgets('a file given at the start is opened', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('simado_test');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/note.md')..writeAsStringSync('# From disk');
+
+    await tester.runAsync(() async {
+      await tester.pumpWidget(SimadoApp(initialPath: file.path));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pump();
+
+    expect(find.text(file.path), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(Markdown),
+        matching: find.text('From disk'),
+      ),
+      findsOneWidget,
+    );
   });
 }
