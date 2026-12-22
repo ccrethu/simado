@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:simado/document.dart';
+import 'package:simado/editor/document.dart';
 
 void main() {
   late Directory dir;
@@ -43,20 +43,31 @@ void main() {
     expect(again.folder, dir.path);
   });
 
-  test('Windows line ends and the byte order mark are kept', () async {
-    final path = p.join(dir.path, 'windows.md');
-    File(path).writeAsStringSync('\uFEFFone\r\ntwo\r\n');
-    final doc = Document();
-    await doc.load(path);
-    expect(doc.text.text, 'one\ntwo\n');
+  test(
+    'a file is written back with its line ends and byte order mark',
+    () async {
+      final path = p.join(dir.path, 'windows.md');
+      File(path).writeAsStringSync('\uFEFFone\r\ntwo\r\n');
+      final doc = Document();
+      await doc.load(path);
+      expect(doc.text.text, 'one\ntwo\n');
 
-    doc.text.text = 'one\ntwo\nthree\n';
-    await doc.save();
-    expect(File(path).readAsBytesSync(), [
-      0xEF, 0xBB, 0xBF, //
-      ...'one\r\ntwo\r\nthree\r\n'.codeUnits,
-    ]);
-  });
+      doc.text.text = 'one\ntwo\nthree\n';
+      await doc.save();
+      expect(File(path).readAsBytesSync(), [
+        0xEF, 0xBB, 0xBF, //
+        ...'one\r\ntwo\r\nthree\r\n'.codeUnits,
+      ]);
+
+      // A new document does not take the format over.
+      final other = p.join(dir.path, 'plain.md');
+      doc
+        ..clear()
+        ..text.text = 'a\nb\n';
+      await doc.save(other);
+      expect(File(other).readAsBytesSync(), 'a\nb\n'.codeUnits);
+    },
+  );
 
   test('a file that is not UTF-8 is refused and the document stays', () async {
     final path = p.join(dir.path, 'binary.md');

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'themes.dart';
+import '../theme/themes.dart';
 
 /// The languages the app has texts for, with their own names.
 const languages = <String, String>{'en': 'English', 'de': 'Deutsch'};

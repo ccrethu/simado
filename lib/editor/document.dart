@@ -1,14 +1,14 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
+import 'package:simado_text/simado_text.dart';
 
 /// The Markdown file being edited: its text, where it is stored and
 /// whether it has changes that are not saved.
 ///
 /// In the editor lines end with "\n". A file that came with Windows line
-/// ends ("\r\n") or a byte order mark is written back the same way.
+/// ends or a byte order mark is written back the same way ([TextFormat]).
 class Document extends ChangeNotifier {
   Document() {
     text.addListener(_textChanged);
@@ -20,8 +20,7 @@ class Document extends ChangeNotifier {
   String? _path;
   String _saved = '';
   bool _modified = false;
-  bool _crlf = false;
-  bool _bom = false;
+  TextFormat _format = const TextFormat();
 
   /// The file's path, or null for a document that was never saved.
   String? get path => _path;
@@ -46,25 +45,18 @@ class Document extends ChangeNotifier {
   /// Starts an empty document.
   void clear() {
     _path = null;
-    _crlf = false;
-    _bom = false;
-    _set('');
+    _format = const TextFormat();
+    _show('');
   }
 
   /// Reads the file at [path]. Throws a [FileSystemException] when it
-  /// cannot be read and a [FormatException] when it is not UTF-8 text.
+  /// cannot be read and a [FormatException] when it is not UTF-8 text;
+  /// the document then stays as it was.
   Future<void> load(String path) async {
-    final bytes = await File(path).readAsBytes();
-    // The decoder drops a byte order mark, so it is looked for here.
-    final content = utf8.decode(bytes);
-    _bom =
-        bytes.length >= 3 &&
-        bytes[0] == 0xEF &&
-        bytes[1] == 0xBB &&
-        bytes[2] == 0xBF;
-    _crlf = content.contains('\r\n');
+    final file = TextFile.decode(await File(path).readAsBytes());
     _path = p.absolute(path);
-    _set(content.replaceAll('\r\n', '\n'));
+    _format = file.format;
+    _show(file.text);
   }
 
   /// Writes the text to [path], or to the document's own file.
@@ -72,16 +64,16 @@ class Document extends ChangeNotifier {
     final target = path ?? _path;
     if (target == null) throw StateError('No file to save to.');
     final content = text.text;
-    var out = _crlf ? content.replaceAll('\n', '\r\n') : content;
-    if (_bom) out = '\uFEFF$out';
-    await File(target).writeAsString(out, flush: true);
+    await File(target)
+        .writeAsBytes(TextFile(content, _format).encode(), flush: true);
     _path = p.absolute(target);
     _saved = content;
     _modified = text.text != _saved;
     notifyListeners();
   }
 
-  void _set(String content) {
+  /// Puts [content] into the editor as the stored state.
+  void _show(String content) {
     _saved = content;
     text.value = TextEditingValue(
       text: content,

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:simado/settings.dart';
-import 'package:simado/themes.dart';
+import 'package:simado/settings/settings.dart';
+import 'package:simado/theme/themes.dart';
 
 /// How far apart two colours are for the eye (WCAG contrast, 1 to 21).
 double contrast(Color a, Color b) {

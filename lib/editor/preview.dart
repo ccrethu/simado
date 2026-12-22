@@ -2,8 +2,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Fonts for text in fixed width, by what the systems have.
-const monospaceFonts = ['Consolas', 'Menlo', 'DejaVu Sans Mono', 'Courier New'];
+import '../theme/monospace.dart';
 
 /// The Markdown [text] as a formatted page.
 class Preview extends StatelessWidget {
@@ -60,12 +59,12 @@ class Preview extends StatelessWidget {
       ),
       p: body,
       pPadding: EdgeInsets.zero,
-      code: body.copyWith(
-        fontFamily: 'monospace',
-        fontFamilyFallback: monospaceFonts,
-        fontSize: body.fontSize! * 0.9,
-        backgroundColor: colors.surfaceContainerHighest,
-      ),
+      code: body
+          .merge(monospace)
+          .copyWith(
+            fontSize: body.fontSize! * 0.9,
+            backgroundColor: colors.surfaceContainerHighest,
+          ),
       h1: text.headlineMedium!.copyWith(fontWeight: FontWeight.w600),
       h1Padding: headingPadding,
       h2: text.headlineSmall!.copyWith(fontWeight: FontWeight.w600),

@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'l10n/app_localizations.dart';
+import '../texts/l10n_context.dart';
+import '../theme/themes.dart';
 import 'settings.dart';
-import 'themes.dart';
+import 'theme_tile.dart';
 
 /// Opens the settings. Every choice applies at once, so the window behind
 /// shows what it looks like.
@@ -20,9 +21,8 @@ class SettingsDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final heading = theme.textTheme.titleSmall!;
+    final l = context.l10n;
+    final brightness = Theme.of(context).brightness;
     return AlertDialog(
       title: Text(l.settingsTitle),
       content: SizedBox(
@@ -33,61 +33,51 @@ class SettingsDialog extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 24,
               children: [
-                Text(l.settingsAppearance, style: heading),
-                const SizedBox(height: 8),
-                SegmentedButton<ThemeMode>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(
-                      value: ThemeMode.system,
-                      icon: const Icon(Icons.brightness_auto_outlined),
-                      label: Text(l.modeSystem),
-                    ),
-                    ButtonSegment(
-                      value: ThemeMode.light,
-                      icon: const Icon(Icons.light_mode_outlined),
-                      label: Text(l.modeLight),
-                    ),
-                    ButtonSegment(
-                      value: ThemeMode.dark,
-                      icon: const Icon(Icons.dark_mode_outlined),
-                      label: Text(l.modeDark),
-                    ),
-                  ],
-                  selected: {settings.themeMode},
-                  onSelectionChanged: (selected) =>
-                      settings.themeMode = selected.single,
+                _Section(
+                  title: l.settingsAppearance,
+                  child: _Choice<ThemeMode>(
+                    options: {
+                      ThemeMode.system: l.modeSystem,
+                      ThemeMode.light: l.modeLight,
+                      ThemeMode.dark: l.modeDark,
+                    },
+                    icons: const {
+                      ThemeMode.system: Icons.brightness_auto_outlined,
+                      ThemeMode.light: Icons.light_mode_outlined,
+                      ThemeMode.dark: Icons.dark_mode_outlined,
+                    },
+                    selected: settings.themeMode,
+                    onSelected: (mode) => settings.themeMode = mode,
+                  ),
                 ),
-                const SizedBox(height: 24),
-                Text(l.settingsTheme, style: heading),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final preset in themePresets)
-                      _ThemeTile(
-                        preset: preset,
-                        brightness: theme.brightness,
-                        selected: preset.id == settings.preset.id,
-                        onTap: () => settings.preset = preset,
-                      ),
-                  ],
+                _Section(
+                  title: l.settingsTheme,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final preset in themePresets)
+                        ThemeTile(
+                          key: Key('theme-${preset.id}'),
+                          preset: preset,
+                          brightness: brightness,
+                          selected: preset.id == settings.preset.id,
+                          onTap: () => settings.preset = preset,
+                        ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 24),
-                Text(l.settingsLanguage, style: heading),
-                const SizedBox(height: 8),
-                SegmentedButton<String>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(value: '', label: Text(l.languageSystem)),
-                    for (final MapEntry(:key, :value) in languages.entries)
-                      ButtonSegment(value: key, label: Text(value)),
-                  ],
-                  selected: {settings.language ?? ''},
-                  onSelectionChanged: (selected) => settings.language =
-                      selected.single.isEmpty ? null : selected.single,
+                _Section(
+                  title: l.settingsLanguage,
+                  // The empty code stands for the system's language.
+                  child: _Choice<String>(
+                    options: {'': l.languageSystem, ...languages},
+                    selected: settings.language ?? '',
+                    onSelected: (code) =>
+                        settings.language = code.isEmpty ? null : code,
+                  ),
                 ),
               ],
             ),
@@ -105,91 +95,54 @@ class SettingsDialog extends StatelessWidget {
   }
 }
 
-/// One theme to choose: a small sample in its colours with its name.
-class _ThemeTile extends StatelessWidget {
-  const _ThemeTile({
-    required this.preset,
-    required this.brightness,
-    required this.selected,
-    required this.onTap,
-  });
+/// A part of the settings: its title above what is set there.
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.child});
 
-  final ThemePreset preset;
-
-  /// The sample shows the form that is in use now.
-  final Brightness brightness;
-  final bool selected;
-  final VoidCallback onTap;
+  final String title;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final colors = buildTheme(preset, brightness).colorScheme;
-    final frame = Theme.of(context).colorScheme;
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(8),
-      side: BorderSide(
-        color: selected ? frame.primary : frame.outlineVariant,
-        width: selected ? 2 : 1,
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.titleSmall),
+        child,
+      ],
     );
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        key: Key('theme-${preset.id}'),
-        color: colors.surface,
-        shape: shape,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox(
-            width: 112,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        'Aa',
-                        style: TextStyle(
-                          color: colors.onSurface,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const Spacer(),
-                      for (final color in [
-                        colors.primary,
-                        colors.onSurfaceVariant,
-                        colors.surfaceContainerHighest,
-                      ])
-                        Container(
-                          width: 12,
-                          height: 12,
-                          margin: const EdgeInsets.only(left: 4),
-                          decoration: BoxDecoration(
-                            color: color,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: colors.outlineVariant),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    preset.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: colors.onSurface, fontSize: 13),
-                  ),
-                ],
-              ),
-            ),
+  }
+}
+
+/// One of a few [options] (value and its label), all visible side by side.
+class _Choice<T> extends StatelessWidget {
+  const _Choice({
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+    this.icons = const {},
+  });
+
+  final Map<T, String> options;
+  final Map<T, IconData> icons;
+  final T selected;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SegmentedButton<T>(
+      showSelectedIcon: false,
+      segments: [
+        for (final MapEntry(:key, :value) in options.entries)
+          ButtonSegment(
+            value: key,
+            icon: icons.containsKey(key) ? Icon(icons[key]) : null,
+            label: Text(value),
           ),
-        ),
-      ),
+      ],
+      selected: {selected},
+      onSelectionChanged: (selection) => onSelected(selection.single),
     );
   }
 }

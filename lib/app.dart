@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'editor_page.dart';
+import 'editor/editor_page.dart';
 import 'l10n/app_localizations.dart';
-import 'settings.dart';
-import 'themes.dart';
+import 'settings/settings.dart';
+import 'texts/l10n_context.dart';
+import 'theme/themes.dart';
 
 class SimadoApp extends StatelessWidget {
   const SimadoApp({super.key, required this.settings, this.initialPath});
@@ -19,7 +20,7 @@ class SimadoApp extends StatelessWidget {
     return ListenableBuilder(
       listenable: settings,
       builder: (context, _) => MaterialApp(
-        onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+        onGenerateTitle: (context) => context.l10n.appTitle,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(settings.preset, Brightness.light),
         darkTheme: buildTheme(settings.preset, Brightness.dark),
