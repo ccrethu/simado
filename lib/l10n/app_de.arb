@@ -45,5 +45,18 @@
   "menuPreviousTab": "Vorheriger Tab",
   "tabClose": "{name} schließen",
   "errorGone": "{name} gibt es nicht mehr.",
-  "tabChanged": "• {name}"
+  "tabChanged": "• {name}",
+  "settingsGeneral": "Allgemein",
+  "settingsText": "Text",
+  "settingsEditor": "Editor",
+  "settingsPreview": "Vorschau",
+  "fontSans": "Sans",
+  "fontSerif": "Serif",
+  "fontMono": "Mono",
+  "fontCustom": "Andere",
+  "fontNameHint": "Name einer installierten Schrift",
+  "textSize": "Größe",
+  "textLineSpacing": "Zeilenabstand",
+  "textBlockSpacing": "Absatzabstand",
+  "settingsReset": "Auf Standard zurücksetzen"
 }

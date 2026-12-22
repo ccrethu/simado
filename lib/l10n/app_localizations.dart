@@ -370,6 +370,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'• {name}'**
   String tabChanged(String name);
+
+  /// No description provided for @settingsGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get settingsGeneral;
+
+  /// No description provided for @settingsText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get settingsText;
+
+  /// No description provided for @settingsEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Editor'**
+  String get settingsEditor;
+
+  /// No description provided for @settingsPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get settingsPreview;
+
+  /// No description provided for @fontSans.
+  ///
+  /// In en, this message translates to:
+  /// **'Sans'**
+  String get fontSans;
+
+  /// No description provided for @fontSerif.
+  ///
+  /// In en, this message translates to:
+  /// **'Serif'**
+  String get fontSerif;
+
+  /// No description provided for @fontMono.
+  ///
+  /// In en, this message translates to:
+  /// **'Mono'**
+  String get fontMono;
+
+  /// No description provided for @fontCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get fontCustom;
+
+  /// No description provided for @fontNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of an installed font'**
+  String get fontNameHint;
+
+  /// No description provided for @textSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get textSize;
+
+  /// No description provided for @textLineSpacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Line spacing'**
+  String get textLineSpacing;
+
+  /// No description provided for @textBlockSpacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Paragraph spacing'**
+  String get textBlockSpacing;
+
+  /// No description provided for @settingsReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to defaults'**
+  String get settingsReset;
 }
 
 class _AppLocalizationsDelegate

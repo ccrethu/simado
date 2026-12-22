@@ -366,10 +366,15 @@ class _EditorPageState extends State<EditorPage> {
             document: document,
             active: showEditor && document == active,
             sync: _sync,
+            look: widget.settings.editorText,
           ),
       ],
     );
-    final preview = LivePreview(document: active, sync: _sync);
+    final preview = LivePreview(
+      document: active,
+      sync: _sync,
+      look: widget.settings.previewText,
+    );
     return Row(
       // Both panes over the full height, also a preview of a few lines.
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -47,6 +47,10 @@ On a Mac the keys are with ⌘ in place of Ctrl, except the two for the tabs.
 - **Theme:** Simado, Solarized, Gruvbox, Nord, Catppuccin, GitHub, Tokyo Night, One and
   Rosé Pine, each with a light and a dark form.
 - **Language:** English or German, or the system's language.
+- **Text:** for the editor and for the preview, each on its own: the font (sans, serif,
+  mono, or any installed font by its name), the size and the line spacing; for the preview
+  also the room between paragraphs. Headings and formulas grow with the size, code stays in
+  fixed width. A font name the system does not know leaves the text in the app's font.
 
 A choice applies at once and is kept for the next start.
 
@@ -104,7 +108,7 @@ flutter test test/visual/screens_render_test.dart --dart-define=RENDER_SCREENS=t
 | `lib/main.dart`, `lib/app.dart` | Start, and the app with its theme and language            |
 | `lib/editor/`            | The window: open documents, the bar (tabs, view switch, menu), commands, recent files, text field, preview (with formulas) and their scrolling together, status line |
 | `lib/settings/`          | What the user chose, where it is kept, and the settings window   |
-| `lib/theme/`             | The themes and the fixed-width font                              |
+| `lib/theme/`             | The themes and the fonts                                         |
 | `lib/texts/`             | `context.l10n`, the way to the translated texts                  |
 | `lib/l10n/`              | The texts (`app_en.arb`, `app_de.arb`) and the code made from them |
 

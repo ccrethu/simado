@@ -4,7 +4,7 @@ import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
 import 'package:simado_text/simado_text.dart';
 
-import '../theme/monospace.dart';
+import '../theme/fonts.dart';
 
 /// Draws the formulas the Markdown parser found ([MathInlineSyntax],
 /// [MathBlockSyntax]). A formula that is wider than the page scrolls

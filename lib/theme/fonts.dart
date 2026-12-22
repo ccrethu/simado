@@ -6,3 +6,14 @@ const monospace = TextStyle(
   fontFamily: 'monospace',
   fontFamilyFallback: ['Consolas', 'Menlo', 'DejaVu Sans Mono', 'Courier New'],
 );
+
+/// Text with serifs, by the fonts the systems have.
+const serif = TextStyle(
+  fontFamily: 'serif',
+  fontFamilyFallback: [
+    'Georgia',
+    'Times New Roman',
+    'DejaVu Serif',
+    'Liberation Serif',
+  ],
+);

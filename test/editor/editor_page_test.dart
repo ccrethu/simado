@@ -8,6 +8,7 @@ import 'package:simado/editor/recent_files.dart';
 import 'package:simado/editor/tab_strip.dart';
 import 'package:simado/editor/view_mode.dart';
 import 'package:simado/settings/settings.dart';
+import 'package:simado/settings/text_look.dart';
 
 import '../support.dart';
 
@@ -282,6 +283,94 @@ void main() {
     expect(find.byTooltip('Menü'), findsOneWidget);
   });
 
+  testWidgets('the settings set font, size and spacing of text and preview', (
+    tester,
+  ) async {
+    final settings = Settings();
+    await tester.pumpWidget(testApp(settings: settings));
+    await typeText(tester, 'One\n\nTwo');
+    TextStyle editorStyle() =>
+        tester.widget<TextField>(find.byKey(const Key('editor'))).style!;
+    TextStyle pageStyle() => tester
+        .widget<Text>(
+          find
+              .descendant(of: find.byType(Preview), matching: find.byType(Text))
+              .first,
+        )
+        .textSpan!
+        .style!;
+    double gap() =>
+        tester.getTopLeft(inPreview('Two')).dy -
+        tester.getBottomLeft(inPreview('One')).dy;
+    expect(editorStyle().fontFamily, 'monospace');
+    expect(editorStyle().fontSize, 14);
+    expect(pageStyle().fontSize, 16);
+    expect(pageStyle().height, 1.5);
+    expect(gap(), 12);
+
+    await chooseFromMenu(tester, 'Settings…');
+    await tester.tap(find.text('Text'));
+    await tester.pumpAndSettle();
+    expect(find.text('Line spacing'), findsNWidgets(2));
+    expect(find.text('Paragraph spacing'), findsOneWidget);
+    final reset = find.widgetWithText(TextButton, 'Reset to defaults');
+    expect(tester.widget<TextButton>(reset).onPressed, isNull);
+
+    // The editor in a font by its name.
+    final editorFont = find.byKey(const Key('editor-font'));
+    expect(find.byKey(const Key('editor-font-name')), findsNothing);
+    await tester.tap(
+      find.descendant(of: editorFont, matching: find.text('Other')),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('editor-font-name')),
+      'Fira Code',
+    );
+    await tester.pumpAndSettle();
+    expect(settings.editorText.font, FontKind.custom);
+    expect(editorStyle().fontFamily, 'Fira Code');
+
+    // The preview with serifs.
+    final serif = find.descendant(
+      of: find.byKey(const Key('preview-font')),
+      matching: find.text('Serif'),
+    );
+    await tester.ensureVisible(serif);
+    await tester.tap(serif);
+    await tester.pumpAndSettle();
+    expect(settings.previewText.font, FontKind.serif);
+    expect(pageStyle().fontFamily, 'serif');
+
+    // A slider to its end.
+    final size = find.descendant(
+      of: find.byKey(const Key('preview-size')),
+      matching: find.byType(Slider),
+    );
+    await tester.ensureVisible(size);
+    await tester.drag(size, const Offset(400, 0));
+    await tester.pumpAndSettle();
+    expect(settings.previewText.size, TextLook.sizes.max);
+    expect(pageStyle().fontSize, TextLook.sizes.max);
+
+    // The rest without the dialog's sliders.
+    settings.previewText = settings.previewText.copyWith(
+      lineHeight: 2,
+      blockSpacing: 30,
+    );
+    await tester.pumpAndSettle();
+    expect(pageStyle().height, 2);
+    expect(gap(), 30);
+
+    await tester.ensureVisible(reset);
+    await tester.tap(reset);
+    await tester.pumpAndSettle();
+    expect(settings.editorText, TextLook.editor);
+    expect(settings.previewText, TextLook.preview);
+    expect(editorStyle().fontFamily, 'monospace');
+    expect(gap(), 12);
+  });
+
   group('text and preview scroll together', () {
     // 60 sections of a heading and nine lines, none long enough to wrap.
     final long = [
@@ -310,6 +399,46 @@ void main() {
     /// How far below the top of its pane [text] is drawn.
     double below(WidgetTester tester, Finder pane, Finder text) =>
         tester.getTopLeft(text).dy - tester.getTopLeft(pane).dy;
+
+    testWidgets('another size of the text keeps both at the same place', (
+      tester,
+    ) async {
+      final settings = Settings();
+      await tester.pumpWidget(testApp(settings: settings));
+      await typeText(tester, long);
+      await tester.pumpAndSettle();
+      final text = position(tester, editor);
+      final page = position(tester, preview);
+      text.jumpTo(30 * linesPerSection * lineHeight(text, long));
+      await tester.pump();
+      final heading = find.descendant(
+        of: preview,
+        matching: find.text('Section 30'),
+      );
+      expect(below(tester, preview, heading), closeTo(Preview.padding, 20));
+
+      settings
+        ..editorText = TextLook.editor.copyWith(size: 20, lineHeight: 2)
+        ..previewText = TextLook.preview.copyWith(size: 24, blockSpacing: 30);
+      await tester.pumpAndSettle();
+      // The text field keeps its place in pixels, which is now another
+      // line: the preview shows the section of that line.
+      final section = (text.pixels / lineHeight(text, long) / linesPerSection)
+          .floor();
+      final shown = find.descendant(
+        of: preview,
+        matching: find.text('Section $section'),
+      );
+      expect(section, lessThan(30));
+      // At most one section of the bigger page above the top.
+      expect(
+        below(tester, preview, shown),
+        inInclusiveRange(-400, Preview.padding),
+      );
+      text.jumpTo(text.maxScrollExtent);
+      await tester.pump();
+      expect(page.pixels, page.maxScrollExtent);
+    });
 
     testWidgets('scrolling the text brings the same section up in the '
         'preview', (tester) async {

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:simado/settings/settings.dart';
+import 'package:simado/settings/text_look.dart';
 import 'package:simado/theme/themes.dart';
 
 /// How far apart two colours are for the eye (WCAG contrast, 1 to 21).
@@ -50,6 +51,67 @@ void main() {
     expect(settings.themeMode, ThemeMode.system);
     expect(settings.preset, themePresets.first);
     expect(settings.language, isNull);
+  });
+
+  test('a new installation sets the texts as before there was a choice', () {
+    final settings = Settings();
+    expect(settings.editorText, TextLook.editor);
+    expect(settings.previewText, TextLook.preview);
+    expect(settings.editorText.font, FontKind.mono);
+    expect(settings.previewText.font, FontKind.sans);
+  });
+
+  test('how the texts are set is stored, each on its own', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = await SharedPreferences.getInstance();
+    final settings = Settings(store);
+    var notified = 0;
+    settings.addListener(() => notified++);
+
+    final editor = TextLook.editor.copyWith(
+      font: FontKind.custom,
+      fontName: 'Fira Code',
+      size: 18,
+    );
+    final preview = TextLook.preview.copyWith(
+      font: FontKind.serif,
+      lineHeight: 1.8,
+      blockSpacing: 20,
+    );
+    settings
+      ..editorText = editor
+      ..previewText = preview
+      // The same again changes nothing.
+      ..previewText = preview;
+    expect(notified, 2);
+
+    final again = Settings(store);
+    expect(again.editorText, editor);
+    expect(again.previewText, preview);
+    expect(again.editorText.family.fontFamily, 'Fira Code');
+  });
+
+  test('stored numbers out of range are brought into it', () async {
+    SharedPreferences.setMockInitialValues({
+      'editorFont': 'comic',
+      'editorSize': 400.0,
+      'previewLineHeight': 0.2,
+      'previewBlockSpacing': -5.0,
+    });
+    final settings = Settings(await SharedPreferences.getInstance());
+    expect(settings.editorText.font, FontKind.mono);
+    expect(settings.editorText.size, TextLook.sizes.max);
+    expect(settings.previewText.lineHeight, TextLook.lineHeights.min);
+    expect(settings.previewText.blockSpacing, 0);
+    // What was not stored stays as it is without a choice.
+    expect(settings.previewText.size, TextLook.preview.size);
+  });
+
+  test('a font without a name leaves the text in the app\'s font', () {
+    final look = TextLook.editor.copyWith(font: FontKind.custom);
+    expect(look.family.fontFamily, isNull);
+    expect(look.copyWith(fontName: '  ').family.fontFamily, isNull);
+    expect(look.copyWith(fontName: ' Inter ').family.fontFamily, 'Inter');
   });
 
   test('theme ids are unique', () {

@@ -2,8 +2,8 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:simado_text/simado_text.dart';
 
+import '../settings/text_look.dart';
 import '../texts/l10n_context.dart';
-import '../theme/monospace.dart';
 import 'document.dart';
 import 'scroll_sync.dart';
 
@@ -16,9 +16,13 @@ class EditorField extends StatefulWidget {
     required this.document,
     required this.active,
     required this.sync,
+    this.look = TextLook.editor,
   });
 
   final Document document;
+
+  /// Font, size and line height of the text.
+  final TextLook look;
 
   /// Whether this is the document being shown: it then takes the keys
   /// and the preview scrolls with it.
@@ -47,6 +51,10 @@ class _EditorFieldState extends State<EditorField> {
     super.didUpdateWidget(old);
     if (widget.active && !old.active) _activate();
     if (!widget.active && old.active) _deactivate();
+    // Another font or size gives the lines other heights.
+    if (widget.active && old.active && widget.look != old.look) {
+      _followAfterLayout();
+    }
   }
 
   void _activate() {
@@ -137,7 +145,7 @@ class _EditorFieldState extends State<EditorField> {
             maxLines: null,
             textAlignVertical: TextAlignVertical.top,
             keyboardType: TextInputType.multiline,
-            style: monospace.copyWith(fontSize: 14, height: 1.4),
+            style: widget.look.applyTo(const TextStyle()),
             decoration: InputDecoration(
               border: InputBorder.none,
               contentPadding: const EdgeInsets.all(16),

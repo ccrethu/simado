@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:simado/editor/recent_files.dart';
 import 'package:simado/settings/settings.dart';
+import 'package:simado/settings/text_look.dart';
 import 'package:simado/theme/themes.dart';
 
 import '../support.dart';
@@ -131,6 +132,20 @@ void main() {
       ..preset = presetById('solarized');
     await tester.pumpAndSettle();
     await _shot(tester, 'settings_de_dark_solarized');
+
+    await tester.tap(find.text('Text'));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'settings_text_de');
+    settings
+      ..editorText = settings.editorText.copyWith(font: FontKind.custom)
+      ..previewText = settings.previewText.copyWith(
+        font: FontKind.serif,
+        size: 20,
+        lineHeight: 1.8,
+        blockSpacing: 24,
+      );
+    await tester.pumpAndSettle();
+    await _shot(tester, 'settings_text_changed');
   });
 
   for (final preset in themePresets) {

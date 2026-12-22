@@ -7,7 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:simado_text/simado_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../theme/monospace.dart';
+import '../settings/text_look.dart';
+import '../theme/fonts.dart';
 import 'document.dart';
 import 'math_builder.dart';
 import 'scroll_sync.dart';
@@ -15,9 +16,15 @@ import 'scroll_sync.dart';
 /// The preview of [document], following its text a moment after the last
 /// key, so that typing is not held up by formatting the page.
 class LivePreview extends StatefulWidget {
-  const LivePreview({super.key, required this.document, required this.sync});
+  const LivePreview({
+    super.key,
+    required this.document,
+    required this.sync,
+    this.look = TextLook.preview,
+  });
 
   final Document document;
+  final TextLook look;
   final ScrollSync sync;
 
   @override
@@ -72,6 +79,7 @@ class _LivePreviewState extends State<LivePreview> {
       text: _text,
       folder: widget.document.folder,
       sync: widget.sync,
+      look: widget.look,
     );
   }
 }
@@ -82,7 +90,13 @@ class _LivePreviewState extends State<LivePreview> {
 /// so that the place of every block is known: [sync] uses it to keep the
 /// page where the text field is.
 class Preview extends StatefulWidget {
-  const Preview({super.key, required this.text, this.folder, this.sync});
+  const Preview({
+    super.key,
+    required this.text,
+    this.folder,
+    this.sync,
+    this.look = TextLook.preview,
+  });
 
   final String text;
 
@@ -91,6 +105,9 @@ class Preview extends StatefulWidget {
   final String? folder;
 
   final ScrollSync? sync;
+
+  /// Font, size, line height and the room between the paragraphs.
+  final TextLook look;
 
   /// The room around the page.
   static const padding = 24.0;
@@ -170,7 +187,7 @@ class _PreviewState extends State<Preview> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final styles = _styles(theme);
+    final styles = _styles(theme, widget.look);
     final errors = theme.colorScheme.error;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -249,13 +266,18 @@ class _PreviewState extends State<Preview> {
     }
   }
 
-  static MarkdownStyleSheet _styles(ThemeData theme) {
+  static MarkdownStyleSheet _styles(ThemeData theme, TextLook look) {
     final colors = theme.colorScheme;
+    final family = look.family;
+    // The headings keep their steps: all sizes grow with the text's.
     final text = theme.textTheme.apply(
       bodyColor: colors.onSurface,
       displayColor: colors.onSurface,
+      fontFamily: family.fontFamily,
+      fontFamilyFallback: family.fontFamilyFallback,
+      fontSizeFactor: look.size / theme.textTheme.bodyLarge!.fontSize!,
     );
-    final body = text.bodyLarge!.copyWith(height: 1.5);
+    final body = text.bodyLarge!.copyWith(height: look.lineHeight);
     final line = BorderSide(color: colors.outlineVariant);
     const headingPadding = EdgeInsets.only(top: 12, bottom: 4);
     return MarkdownStyleSheet(
@@ -290,7 +312,7 @@ class _PreviewState extends State<Preview> {
       blockquote: body.copyWith(color: colors.onSurfaceVariant),
       img: body,
       checkbox: body.copyWith(color: colors.primary),
-      blockSpacing: 12,
+      blockSpacing: look.blockSpacing,
       listIndent: 28,
       listBullet: body,
       listBulletPadding: const EdgeInsets.only(right: 4),

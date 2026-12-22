@@ -173,4 +173,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String tabChanged(String name) {
     return '• $name';
   }
+
+  @override
+  String get settingsGeneral => 'General';
+
+  @override
+  String get settingsText => 'Text';
+
+  @override
+  String get settingsEditor => 'Editor';
+
+  @override
+  String get settingsPreview => 'Preview';
+
+  @override
+  String get fontSans => 'Sans';
+
+  @override
+  String get fontSerif => 'Serif';
+
+  @override
+  String get fontMono => 'Mono';
+
+  @override
+  String get fontCustom => 'Other';
+
+  @override
+  String get fontNameHint => 'Name of an installed font';
+
+  @override
+  String get textSize => 'Size';
+
+  @override
+  String get textLineSpacing => 'Line spacing';
+
+  @override
+  String get textBlockSpacing => 'Paragraph spacing';
+
+  @override
+  String get settingsReset => 'Reset to defaults';
 }

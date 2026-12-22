@@ -55,5 +55,18 @@
   "errorGone": "{name} is not there any more.",
   "@errorGone": {"placeholders": {"name": {"type": "String"}}},
   "tabChanged": "• {name}",
-  "@tabChanged": {"description": "A tab whose document has changes that are not saved.", "placeholders": {"name": {"type": "String"}}}
+  "@tabChanged": {"description": "A tab whose document has changes that are not saved.", "placeholders": {"name": {"type": "String"}}},
+  "settingsGeneral": "General",
+  "settingsText": "Text",
+  "settingsEditor": "Editor",
+  "settingsPreview": "Preview",
+  "fontSans": "Sans",
+  "fontSerif": "Serif",
+  "fontMono": "Mono",
+  "fontCustom": "Other",
+  "fontNameHint": "Name of an installed font",
+  "textSize": "Size",
+  "textLineSpacing": "Line spacing",
+  "textBlockSpacing": "Paragraph spacing",
+  "settingsReset": "Reset to defaults"
 }
