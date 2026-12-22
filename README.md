@@ -62,8 +62,21 @@ flutter build linux --release   # or: windows, macos
 ```
 
 A build is made on the system it is for: the Windows app on Windows, the macOS app on a
-Mac. The workflow "Desktop builds" on GitHub (started by hand) makes them without such a
-computer.
+Mac. Three workflows on GitHub make them, each started by hand (Actions → Run workflow):
+
+| Workflow         | What it makes                                                        |
+| ---------------- | -------------------------------------------------------------------- |
+| Linux packages   | `.rpm`, `.deb`, `.AppImage` and `.tar.gz`, built on Rocky Linux 9; each is installed and started as a check |
+| Windows build    | The installer `simado-<version>-setup.exe` (Inno Setup)              |
+| macOS build      | `simado-<version>-macos.zip`, not signed                             |
+
+The first two have a tick "release": with it, what they made is added to the release
+`v<version>` on GitHub (the version in `pubspec.yaml`), which is created with the text of
+`windows/installer/release-notes.md` if it is not there yet. A push starts none of them.
+
+The Linux packages are also made by hand: `linux/packaging/package.sh <version>
+build/linux/x64/release/bundle <out>`. The icon files of all systems come from
+`tool/icon/app_icon.svg` (`python3 tool/icon/make_icons.py`).
 
 ## Checks
 

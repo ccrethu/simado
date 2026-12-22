@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Simado
+GenericName=Markdown Editor
+GenericName[de]=Markdown-Editor
+Comment=Write Markdown and see the formatted page beside it
+Comment[de]=Markdown schreiben und daneben die fertige Seite sehen
+Exec=simado %F
+Icon=org.simado.simado
+Terminal=false
+Categories=Office;TextEditor;Utility;
+MimeType=text/markdown;text/x-markdown;
+StartupWMClass=org.simado.simado

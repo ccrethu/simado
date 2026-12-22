@@ -1,0 +1,77 @@
+name: Windows build
+
+# Started by hand only (Actions → Windows build → Run workflow): a Windows
+# runner uses up the month's free allowance faster than the Linux checks,
+# so nothing here runs on its own. It builds the app and its installer
+# (Inno Setup); the installer is kept as a download for 14 days. With
+# "release" ticked it is also added to the release "v<version>" (the
+# version in pubspec.yaml), which is created if it is not there yet.
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Publish the installer as release v<version>
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build Windows
+        run: flutter build windows --release
+      - name: Version
+        id: version
+        run: |
+          echo "version=$(sed -nE 's/^version: *([0-9.]+).*/\1/p' pubspec.yaml)" >> "$GITHUB_OUTPUT"
+      - name: Licences and runtime libraries
+        run: |
+          mkdir -p build/installer
+          python tool/licenses_text.py \
+            build/windows/x64/runner/Release/data/flutter_assets/NOTICES.Z \
+            build/installer/Licenses.txt "${{ steps.version.outputs.version }}"
+          # The Visual C++ runtime the app needs, for computers without it.
+          for dll in msvcp140.dll vcruntime140.dll vcruntime140_1.dll; do
+            cp "/c/Windows/System32/$dll" build/windows/x64/runner/Release/
+          done
+      - name: Installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DAppVersion=${{ steps.version.outputs.version }}" windows\installer\simado.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simado-windows-setup
+          path: build/installer/simado-*-setup.exe
+          retention-days: 14
+          if-no-files-found: error
+      - name: Release
+        if: inputs.release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ steps.version.outputs.version }}"
+          # The release may be there already (the Linux packages made it).
+          if gh release view "v$v" > /dev/null 2>&1; then
+            gh release upload "v$v" build/installer/simado-$v-setup.exe --clobber
+          else
+            gh release create "v$v" build/installer/simado-$v-setup.exe \
+              --target "${{ github.sha }}" \
+              --title "Simado $v" \
+              --notes-file windows/installer/release-notes.md
+          fi

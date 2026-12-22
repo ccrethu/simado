@@ -1,0 +1,36 @@
+name: macOS build
+
+# Started by hand only (Actions → macOS build → Run workflow): a macOS
+# runner counts ten times against the month's free allowance. It builds
+# the release app and keeps it as a download for 14 days:
+#   simado-<version>-macos.zip      (not signed)
+# It is not added to a release: an app that is not signed does not start
+# on other Macs without extra steps.
+on:
+  workflow_dispatch:
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build macos --release
+      - name: Pack
+        run: |
+          v="$(sed -nE 's/^version: *([0-9.]+).*/\1/p' pubspec.yaml)"
+          mkdir dist
+          # ditto keeps what a Mac app needs (links, attributes).
+          ditto -c -k --keepParent build/macos/Build/Products/Release/simado.app \
+            "dist/simado-$v-macos.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simado-macos
+          path: dist/*.zip
+          retention-days: 14
+          if-no-files-found: error

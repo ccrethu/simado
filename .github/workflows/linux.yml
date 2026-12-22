@@ -1,0 +1,165 @@
+name: Linux packages
+
+# Started by hand only (Actions → Linux packages → Run workflow), like the
+# Windows build: nothing here runs on its own. It builds the app once, in
+# a Rocky Linux 9 container (the oldest system libraries the packages are
+# meant for, so they start there and on everything newer), and packs it
+# four ways (linux/packaging/package.sh):
+#   simado-<version>-1.x86_64.rpm      Rocky, AlmaLinux, RHEL 9+, Fedora
+#   simado_<version>_amd64.deb         Debian 12+, Ubuntu 22.04+, Mint
+#   Simado-<version>-x86_64.AppImage   one file, any distribution
+#   simado-<version>-linux-x64.tar.gz  to unpack and start
+# The packages are kept as a download for 14 days. With "release" ticked
+# they are also added to the release "v<version>" (the version in
+# pubspec.yaml), which is created if it is not there yet.
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Add the packages to release v<version>
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: rockylinux:9
+    timeout-minutes: 40
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Build tools
+        run: |
+          dnf install -y dnf-plugins-core epel-release
+          dnf config-manager --set-enabled crb
+          # (curl is there already, as curl-minimal.)
+          dnf install -y git which unzip zip xz tar file findutils \
+            python3 clang gcc-c++ cmake ninja-build pkgconf-pkg-config \
+            gtk3-devel xz-devel rpm-build dpkg
+      - uses: actions/checkout@v4
+      - name: Flutter
+        run: |
+          git config --global --add safe.directory '*'
+          git clone --depth 1 --branch stable \
+            https://github.com/flutter/flutter.git /opt/flutter
+          # Not through GITHUB_PATH: in this container that leaves the
+          # later steps without the system's own PATH.
+          ln -s /opt/flutter/bin/flutter /opt/flutter/bin/dart /usr/local/bin/
+          flutter --version
+      - run: flutter pub get
+      - name: Build Linux
+        run: flutter build linux --release
+      - name: Version
+        id: version
+        run: |
+          echo "version=$(sed -nE 's/^version: *([0-9.]+).*/\1/p' pubspec.yaml)" >> "$GITHUB_OUTPUT"
+      - name: AppImage tool
+        run: |
+          curl -fsSL -o /usr/local/bin/appimagetool \
+            https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          chmod +x /usr/local/bin/appimagetool
+      - name: Packages
+        env:
+          # No FUSE in a container: the tool unpacks itself to run.
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: |
+          linux/packaging/package.sh "${{ steps.version.outputs.version }}" \
+            build/linux/x64/release/bundle build/packages
+      - name: The RPM installs and finds its libraries
+        run: |
+          dnf install -y build/packages/simado-*.rpm
+          test -x /usr/bin/simado
+          # Nothing of the system is missing (the app's own libraries find
+          # each other when it runs).
+          if ldd /opt/simado/simado /opt/simado/lib/*.so |
+            grep 'not found' | grep -v -E 'lib(flutter_linux_gtk|app)\.so'; then
+            exit 1
+          fi
+      - name: The installed app starts
+        run: |
+          # A screen that is none, and Mesa to draw without a graphics card.
+          dnf install -y xorg-x11-server-Xvfb xorg-x11-xauth mesa-libEGL mesa-dri-drivers
+          # Still running after 20 seconds (timeout ends it: 124).
+          code=0
+          timeout 20 xvfb-run -a simado || code=$?
+          test "$code" = 124
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simado-linux-packages
+          path: build/packages/*
+          retention-days: 14
+          if-no-files-found: error
+
+  # The packages on a Debian-family system: they install, and the app
+  # starts and keeps running.
+  check:
+    needs: build
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: simado-linux-packages
+          path: packages
+      - name: The .deb installs
+        run: |
+          sudo apt-get update
+          # Only what the package asks for (what it recommends takes
+          # minutes to fetch).
+          sudo apt-get install -y --no-install-recommends xvfb xauth \
+            ./packages/simado_*_amd64.deb
+          test -x /usr/bin/simado
+          # Nothing of the system is missing (the app's own libraries find
+          # each other when it runs).
+          if ldd /opt/simado/simado /opt/simado/lib/*.so |
+            grep 'not found' | grep -v -E 'lib(flutter_linux_gtk|app)\.so'; then
+            exit 1
+          fi
+      - name: The installed app starts
+        run: |
+          # Still running after 20 seconds (timeout ends it: 124).
+          code=0
+          timeout 20 xvfb-run -a simado || code=$?
+          test "$code" = 124
+      - name: The AppImage starts
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: |
+          chmod +x packages/Simado-*.AppImage
+          code=0
+          timeout 20 xvfb-run -a packages/Simado-*.AppImage || code=$?
+          test "$code" = 124
+      - name: The unpacked app starts
+        run: |
+          tar -xzf packages/simado-*-linux-x64.tar.gz
+          code=0
+          timeout 20 xvfb-run -a simado-*-linux-x64/simado || code=$?
+          test "$code" = 124
+
+  release:
+    needs: [build, check]
+    if: inputs.release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: simado-linux-packages
+          path: dist
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ needs.build.outputs.version }}"
+          if gh release view "v$v" > /dev/null 2>&1; then
+            gh release upload "v$v" dist/* --clobber
+          else
+            gh release create "v$v" dist/* \
+              --target "${{ github.sha }}" \
+              --title "Simado $v" \
+              --notes-file windows/installer/release-notes.md
+          fi
