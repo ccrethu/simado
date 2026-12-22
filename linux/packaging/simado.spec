@@ -1,7 +1,7 @@
 # The RPM of Simado, from the app as built (`flutter build linux
 # --release`) and laid out by package.sh, which calls this:
 #
-#   rpmbuild -bb --define "app_version 0.1.0" --define "stage <dir>" simado.spec
+#   rpmbuild -bb --define "app_version 0.1.1" --define "stage <dir>" simado.spec
 #
 # Nothing is compiled here.
 Name:           simado

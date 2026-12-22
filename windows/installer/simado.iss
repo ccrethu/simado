@@ -1,7 +1,7 @@
 ; The Windows installer (Inno Setup 6.3 or newer). Built by the "Windows
 ; build" workflow after `flutter build windows --release`:
 ;
-;   ISCC /DAppVersion=0.1.0 windows\installer\simado.iss
+;   ISCC /DAppVersion=0.1.1 windows\installer\simado.iss
 ;
 ; It installs for the person running it (no administrator needed), or for
 ; everyone if they choose so, and shows the licences of everything the app
