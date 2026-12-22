@@ -19,11 +19,24 @@ jobs:
       - name: Linux build dependencies
         run: sudo apt-get update && sudo apt-get install -y ninja-build libgtk-3-dev
       - run: flutter pub get
+      - name: Generated code is up to date
+        run: |
+          flutter gen-l10n
+          git diff --exit-code
       - name: Format
-        run: dart format --output=none --set-exit-if-changed lib test
+        run: dart format --output=none --set-exit-if-changed lib test packages
       - name: Analyze
-        run: flutter analyze
+        run: |
+          (cd packages/simado_text && dart analyze --fatal-infos)
+          flutter analyze
+      - name: No hard-coded UI strings
+        run: python3 tool/check_l10n.py
+      - name: The text package must stay pure Dart
+        run: |
+          ! grep -rnE "import '(dart:io|package:flutter)" packages/simado_text/lib
       - name: Test
-        run: flutter test
+        run: |
+          (cd packages/simado_text && dart test)
+          flutter test
       - name: Build Linux
         run: flutter build linux --debug

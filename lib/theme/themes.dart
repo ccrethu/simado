@@ -264,5 +264,16 @@ ThemeData buildTheme(ThemePreset preset, Brightness brightness) {
           inversePrimary: palette.accent,
         );
   }
-  return ThemeData(colorScheme: scheme, visualDensity: VisualDensity.compact);
+  return ThemeData(
+    colorScheme: scheme,
+    visualDensity: VisualDensity.compact,
+    // The chosen one of a few options in the accent colour: the default
+    // tint is hard to tell from the others in the dark themes.
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(
+        selectedBackgroundColor: scheme.primary,
+        selectedForegroundColor: scheme.onPrimary,
+      ),
+    ),
+  );
 }
