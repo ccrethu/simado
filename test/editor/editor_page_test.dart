@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:simado/editor/preview.dart';
 import 'package:simado/editor/recent_files.dart';
 import 'package:simado/editor/tab_strip.dart';
 import 'package:simado/editor/view_mode.dart';
@@ -20,7 +20,7 @@ void main() {
   }
 
   Finder inPreview(String text) =>
-      find.descendant(of: find.byType(Markdown), matching: find.text(text));
+      find.descendant(of: find.byType(Preview), matching: find.text(text));
   Finder tab(String name) =>
       find.descendant(of: find.byType(TabStrip), matching: find.text(name));
 
@@ -76,15 +76,15 @@ void main() {
 
     await chooseFromMenu(tester, 'Text only');
     expect(find.byKey(const Key('editor')), findsOneWidget);
-    expect(find.byType(Markdown), findsNothing);
+    expect(find.byType(Preview), findsNothing);
 
     await chooseFromMenu(tester, 'Preview only');
     expect(find.byKey(const Key('editor')), findsNothing);
-    expect(find.byType(Markdown), findsOneWidget);
+    expect(find.byType(Preview), findsOneWidget);
 
     await chooseFromMenu(tester, 'Text and preview');
     expect(find.byKey(const Key('editor')), findsOneWidget);
-    expect(find.byType(Markdown), findsOneWidget);
+    expect(find.byType(Preview), findsOneWidget);
     // The text was kept while only the preview was shown.
     expect(find.text('# Hello'), findsOneWidget);
   });
@@ -97,12 +97,12 @@ void main() {
     await tester.tap(find.byTooltip('Preview only'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('editor')), findsNothing);
-    expect(find.byType(Markdown), findsOneWidget);
+    expect(find.byType(Preview), findsOneWidget);
 
     await tester.tap(find.byTooltip('Text only'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('editor')), findsOneWidget);
-    expect(find.byType(Markdown), findsNothing);
+    expect(find.byType(Preview), findsNothing);
 
     // The menu shows the same view as chosen.
     await openMenu(tester);
@@ -279,5 +279,140 @@ void main() {
     expect(find.text('Einstellungen'), findsNothing);
     expect(tab('Unbenannt'), findsOneWidget);
     expect(find.byTooltip('Menü'), findsOneWidget);
+  });
+
+  group('text and preview scroll together', () {
+    // 60 sections of a heading and nine lines, none long enough to wrap.
+    final long = [
+      for (var i = 0; i < 60; i++) ...[
+        '## Section $i',
+        '',
+        for (var j = 0; j < 4; j++) ...['Line $j of section $i.', ''],
+      ],
+    ].join('\n');
+    const linesPerSection = 10;
+
+    ScrollPosition position(WidgetTester tester, Finder pane) => tester
+        .state<ScrollableState>(
+          find.descendant(of: pane, matching: find.byType(Scrollable)).first,
+        )
+        .position;
+    final editor = find.byKey(const Key('editor'));
+    final preview = find.byType(Preview);
+
+    /// The height of a line of the text field showing [content], from
+    /// the height of all of it.
+    double lineHeight(ScrollPosition text, String content) =>
+        (text.maxScrollExtent + text.viewportDimension) /
+        (content.split('\n').length);
+
+    /// How far below the top of its pane [text] is drawn.
+    double below(WidgetTester tester, Finder pane, Finder text) =>
+        tester.getTopLeft(text).dy - tester.getTopLeft(pane).dy;
+
+    testWidgets('scrolling the text brings the same section up in the '
+        'preview', (tester) async {
+      await tester.pumpWidget(testApp());
+      await typeText(tester, long);
+      await tester.pumpAndSettle();
+      final text = position(tester, editor);
+      final page = position(tester, preview);
+      text.jumpTo(0);
+      await tester.pump();
+      expect(page.pixels, 0);
+
+      // Section 30 to the top of the text: its heading's line times the
+      // height of a line.
+      text.jumpTo(30 * linesPerSection * lineHeight(text, long));
+      await tester.pump();
+      final heading = find.descendant(
+        of: preview,
+        matching: find.text('Section 30'),
+      );
+      expect(heading, findsOneWidget);
+      expect(below(tester, preview, heading), inInclusiveRange(0, 60));
+
+      text.jumpTo(text.maxScrollExtent);
+      await tester.pump();
+      expect(page.pixels, page.maxScrollExtent);
+    });
+
+    testWidgets('scrolling the preview brings the same section up in the '
+        'text', (tester) async {
+      await tester.pumpWidget(testApp());
+      await typeText(tester, long);
+      await tester.pumpAndSettle();
+      final text = position(tester, editor);
+      final page = position(tester, preview);
+      text.jumpTo(0);
+      await tester.pump();
+
+      page.jumpTo(page.maxScrollExtent / 2);
+      await tester.pump();
+      // The same share of the text, as all sections are alike.
+      expect(text.pixels / text.maxScrollExtent, closeTo(0.5, 0.05));
+
+      page.jumpTo(0);
+      await tester.pump();
+      expect(text.pixels, 0);
+    });
+
+    testWidgets('a picture-high block in the preview does not shift what '
+        'follows', (tester) async {
+      // A table is much taller in the preview than its lines in the text.
+      final table = [
+        '| a | b |',
+        '| - | - |',
+        for (var i = 0; i < 40; i++) '| $i | row |',
+      ].join('\n');
+      await tester.pumpWidget(testApp());
+      await typeText(tester, '$table\n\n$long');
+      await tester.pumpAndSettle();
+      final text = position(tester, editor);
+      final all = '$table\n\n$long';
+      text.jumpTo((43 + 20 * linesPerSection) * lineHeight(text, all));
+      await tester.pump();
+      final heading = find.descendant(
+        of: preview,
+        matching: find.text('Section 20'),
+      );
+      expect(heading, findsOneWidget);
+      expect(below(tester, preview, heading), inInclusiveRange(0, 60));
+    });
+  });
+
+  testWidgets('a short preview starts at the top of its pane', (tester) async {
+    await tester.pumpWidget(testApp());
+    await typeText(tester, '# Title');
+    final pane = tester.getRect(find.byType(Preview));
+    final editor = tester.getRect(find.byKey(const Key('editor')));
+    expect(pane.top, editor.top);
+    expect(pane.bottom, editor.bottom);
+    final title = find.descendant(
+      of: find.byType(Preview),
+      matching: find.text('Title'),
+    );
+    expect(tester.getTopLeft(title).dy - pane.top, lessThan(60));
+  });
+
+  testWidgets('links defined elsewhere in the text work in every block', (
+    tester,
+  ) async {
+    await tester.pumpWidget(testApp());
+    await typeText(
+      tester,
+      'See [the plan][plan] and a note[^1].\n\n'
+      '[plan]: https://example.org\n\n[^1]: The note.',
+    );
+    Finder inPreview(String part) => find.descendant(
+      of: find.byType(Preview),
+      matching: find.textContaining(part),
+    );
+    // The link is a link (its name without the brackets), and the
+    // definition is not shown as text.
+    expect(inPreview('the plan'), findsOneWidget);
+    expect(inPreview('[the plan]'), findsNothing);
+    expect(inPreview('example.org'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

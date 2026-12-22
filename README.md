@@ -9,7 +9,8 @@ You write plain Markdown on the left and see the formatted page on the right.
 - Several files open at once, each in a tab; new, open (also several at a time), save,
   save as and close, with the system's file dialogs.
 - "Open recent" in the menu lists the last ten files; "Clear list" there empties it.
-- Text and preview side by side, or only one of them.
+- Text and preview side by side, or only one of them. They scroll together: the
+  heading, paragraph or table at the top of one is at the top of the other.
 - The preview follows while you type: headings, lists, task lists, tables, quotes,
   code, links, and pictures that lie next to the file.
 - It asks before changes are lost: when a tab or the window is closed.
@@ -82,9 +83,9 @@ flutter test test/visual/screens_render_test.dart --dart-define=RENDER_SCREENS=t
 
 | Where                    | What is in it                                                    |
 | ------------------------ | ---------------------------------------------------------------- |
-| `packages/simado_text/`  | Pure Dart: a text file's line ends and byte order mark, counting words, line and column |
+| `packages/simado_text/`  | Pure Dart: a text file's line ends and byte order mark; counting words, line and column; Markdown cut into its blocks |
 | `lib/main.dart`, `lib/app.dart` | Start, and the app with its theme and language            |
-| `lib/editor/`            | The window: open documents, the bar (tabs, view switch, menu), commands, recent files, preview, status line |
+| `lib/editor/`            | The window: open documents, the bar (tabs, view switch, menu), commands, recent files, text field, preview and their scrolling together, status line |
 | `lib/settings/`          | What the user chose, where it is kept, and the settings window   |
 | `lib/theme/`             | The themes and the fixed-width font                              |
 | `lib/texts/`             | `context.l10n`, the way to the translated texts                  |

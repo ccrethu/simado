@@ -19,6 +19,7 @@ import 'open_documents.dart';
 import 'pane_bar.dart';
 import 'preview.dart';
 import 'recent_files.dart';
+import 'scroll_sync.dart';
 import 'status_bar.dart';
 import 'tab_strip.dart';
 import 'unsaved_dialog.dart';
@@ -52,6 +53,9 @@ class _EditorPageState extends State<EditorPage> {
   /// is shown.
   final _editorsKey = GlobalKey();
 
+  /// Keeps the text and its preview at the same place.
+  final _sync = ScrollSync();
+
   /// Takes the keys while no text field is shown.
   final _pageFocus = FocusNode();
 
@@ -70,6 +74,7 @@ class _EditorPageState extends State<EditorPage> {
     _lifecycle.dispose();
     _pageFocus.dispose();
     _documents.dispose();
+    _sync.dispose();
     super.dispose();
   }
 
@@ -360,11 +365,14 @@ class _EditorPageState extends State<EditorPage> {
             key: ObjectKey(document),
             document: document,
             active: showEditor && document == active,
+            sync: _sync,
           ),
       ],
     );
-    final preview = LivePreview(document: active);
+    final preview = LivePreview(document: active, sync: _sync);
     return Row(
+      // Both panes over the full height, also a preview of a few lines.
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (showEditor)
           Expanded(child: editors)

@@ -1,18 +1,22 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:simado_text/simado_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../theme/monospace.dart';
 import 'document.dart';
+import 'scroll_sync.dart';
 
 /// The preview of [document], following its text a moment after the last
 /// key, so that typing is not held up by formatting the page.
 class LivePreview extends StatefulWidget {
-  const LivePreview({super.key, required this.document});
+  const LivePreview({super.key, required this.document, required this.sync});
 
   final Document document;
+  final ScrollSync sync;
 
   @override
   State<LivePreview> createState() => _LivePreviewState();
@@ -62,13 +66,21 @@ class _LivePreviewState extends State<LivePreview> {
 
   @override
   Widget build(BuildContext context) {
-    return Preview(text: _text, folder: widget.document.folder);
+    return Preview(
+      text: _text,
+      folder: widget.document.folder,
+      sync: widget.sync,
+    );
   }
 }
 
 /// The Markdown [text] as a formatted page.
-class Preview extends StatelessWidget {
-  const Preview({super.key, required this.text, this.folder});
+///
+/// The text is shown block by block (heading, paragraph, list, table…),
+/// so that the place of every block is known: [sync] uses it to keep the
+/// page where the text field is.
+class Preview extends StatefulWidget {
+  const Preview({super.key, required this.text, this.folder, this.sync});
 
   final String text;
 
@@ -76,19 +88,126 @@ class Preview extends StatelessWidget {
   /// here.
   final String? folder;
 
+  final ScrollSync? sync;
+
+  /// The room around the page.
+  static const padding = 24.0;
+
+  @override
+  State<Preview> createState() => _PreviewState();
+}
+
+class _PreviewState extends State<Preview> {
+  final _scroll = ScrollController();
+  final _column = GlobalKey();
+  late MarkdownBlocks _blocks;
+
+  @override
+  void initState() {
+    super.initState();
+    _blocks = MarkdownBlocks.split(widget.text);
+    widget.sync?.setPreview(_scroll);
+    _measureAfterLayout();
+  }
+
+  @override
+  void didUpdateWidget(Preview old) {
+    super.didUpdateWidget(old);
+    if (old.text != widget.text) {
+      _blocks = MarkdownBlocks.split(widget.text);
+    }
+    if (!identical(old.sync, widget.sync)) {
+      old.sync?.setPreview(null);
+      widget.sync?.setPreview(_scroll);
+    }
+    _measureAfterLayout();
+  }
+
+  @override
+  void dispose() {
+    widget.sync?.setPreview(null);
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _measureAfterLayout() {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+  }
+
+  /// Tells [Preview.sync] where the blocks are now: the height of each
+  /// in the page, and the page's end for the end of the text.
+  void _measure() {
+    final sync = widget.sync;
+    final column = _column.currentContext?.findRenderObject();
+    if (sync == null || !mounted || column is! RenderFlex) return;
+    final tops = <double>[];
+    for (
+      var child = column.firstChild;
+      child != null;
+      child = column.childAfter(child)
+    ) {
+      tops.add((child.parentData! as FlexParentData).offset.dy);
+    }
+    final blocks = _blocks.blocks;
+    if (tops.length != blocks.length) return;
+    sync.setBlocks(
+      [for (final block in blocks) block.startLine, _blocks.lineCount],
+      [...tops, column.size.height],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return SelectionArea(
-      child: Markdown(
-        data: text,
-        imageDirectory: folder,
-        padding: const EdgeInsets.all(24),
-        // All styles are given here: the package would take the rest from
-        // the theme of Flutter's former Material library, which this app
-        // does not use.
-        styleSheet: _styles(Theme.of(context)),
-        onTapLink: (text, href, title) => _open(href),
-      ),
+    final styles = _styles(Theme.of(context));
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // The same block twice (two equal lines) needs two keys: each is
+        // counted.
+        final seen = <String, int>{};
+        // Another width breaks the lines anew: the blocks move.
+        _measureAfterLayout();
+        return SingleChildScrollView(
+          controller: _scroll,
+          padding: const EdgeInsets.all(Preview.padding),
+          child: SelectionArea(
+            child: NotificationListener<SizeChangedLayoutNotification>(
+              // A picture that arrives later makes its block taller.
+              onNotification: (_) {
+                _measureAfterLayout();
+                return false;
+              },
+              child: SizeChangedLayoutNotifier(
+                child: Column(
+                  key: _column,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: styles.blockSpacing!,
+                  children: [
+                    for (final block in _blocks.blocks)
+                      MarkdownBody(
+                        key: ValueKey((
+                          block.text,
+                          seen.update(
+                            block.text,
+                            (count) => count + 1,
+                            ifAbsent: () => 0,
+                          ),
+                        )),
+                        data: _blocks.sourceOf(block),
+                        imageDirectory: widget.folder,
+                        // All styles are given here: the package would
+                        // take the rest from the theme of Flutter's
+                        // former Material library, which this app does
+                        // not use.
+                        styleSheet: styles,
+                        onTapLink: (text, href, title) => _open(href),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
