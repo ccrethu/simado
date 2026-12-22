@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' show AppExitResponse;
+import 'dart:ui' show AppExitResponse, AppExitType;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
@@ -9,17 +9,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import 'document.dart';
+import 'l10n/app_localizations.dart';
 import 'preview.dart';
+import 'settings.dart';
+import 'settings_dialog.dart';
 
 /// What the window shows of the document.
 enum ViewMode { edit, split, preview }
 
 enum _Unsaved { save, discard, cancel }
 
-/// The window: a bar with the file commands, the text and its preview
-/// side by side, and a line with the document's state.
+/// The window: the text and its preview side by side, a menu that floats
+/// above them in the corner, and a line with the document's state.
 class EditorPage extends StatefulWidget {
-  const EditorPage({super.key, this.initialPath});
+  const EditorPage({super.key, required this.settings, this.initialPath});
+
+  final Settings settings;
 
   /// A file to open at the start.
   final String? initialPath;
@@ -29,9 +34,14 @@ class EditorPage extends StatefulWidget {
 }
 
 class _EditorPageState extends State<EditorPage> {
-  static const _fileTypes = [
-    XTypeGroup(label: 'Markdown', extensions: ['md', 'markdown', 'txt']),
-    XTypeGroup(label: 'All files'),
+  AppLocalizations get _l => AppLocalizations.of(context);
+
+  List<XTypeGroup> get _fileTypes => [
+    XTypeGroup(
+      label: _l.fileTypeMarkdown,
+      extensions: const ['md', 'markdown', 'txt'],
+    ),
+    XTypeGroup(label: _l.fileTypeAll),
   ];
 
   final _document = Document();
@@ -79,6 +89,8 @@ class _EditorPageState extends State<EditorPage> {
 
   // File commands
 
+  /// New and Close do the same while the window holds one document: they
+  /// leave it empty.
   Future<void> _new() async {
     if (!await _mayDiscard()) return;
     _document.clear();
@@ -101,9 +113,9 @@ class _EditorPageState extends State<EditorPage> {
       await _document.load(path);
       _showPreviewNow();
     } on FileSystemException catch (e) {
-      _report('Could not open ${p.basename(path)}: ${_reason(e)}');
+      _report(_l.errorOpen(p.basename(path), _reason(e)));
     } on FormatException {
-      _report('${p.basename(path)} is not a text file in UTF-8.');
+      _report(_l.errorNotText(p.basename(path)));
     }
   }
 
@@ -118,7 +130,7 @@ class _EditorPageState extends State<EditorPage> {
     final location = await getSaveLocation(
       acceptedTypeGroups: _fileTypes,
       initialDirectory: _document.folder,
-      suggestedName: _document.name ?? 'Untitled.md',
+      suggestedName: _document.name ?? _l.defaultFileName,
     );
     if (location == null) return false;
     var path = location.path;
@@ -134,7 +146,7 @@ class _EditorPageState extends State<EditorPage> {
       await _document.save(path);
       return true;
     } on FileSystemException catch (e) {
-      _report('Could not save: ${_reason(e)}');
+      _report(_l.errorSave(_reason(e)));
       return false;
     }
   }
@@ -155,27 +167,28 @@ class _EditorPageState extends State<EditorPage> {
   /// or the user saved them or gave them up.
   Future<bool> _mayDiscard() async {
     if (!_document.modified) return true;
+    final l = _l;
+    final name = _document.name;
     final answer = await showDialog<_Unsaved>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Save the changes?'),
+        title: Text(l.unsavedTitle),
         content: Text(
-          '${_document.name ?? 'This document'} has changes that are not '
-          'saved.',
+          name == null ? l.unsavedBodyUntitled : l.unsavedBody(name),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, _Unsaved.discard),
-            child: const Text('Discard'),
+            child: Text(l.discard),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, _Unsaved.cancel),
-            child: const Text('Cancel'),
+            child: Text(l.cancel),
           ),
           FilledButton(
             autofocus: true,
             onPressed: () => Navigator.pop(context, _Unsaved.save),
-            child: const Text('Save'),
+            child: Text(l.save),
           ),
         ],
       ),
@@ -191,6 +204,13 @@ class _EditorPageState extends State<EditorPage> {
     return await _mayDiscard() ? AppExitResponse.exit : AppExitResponse.cancel;
   }
 
+  /// Ends the app the way closing the window does, so it asks first.
+  Future<void> _quit() async {
+    await ServicesBinding.instance.exitApplication(AppExitType.cancelable);
+  }
+
+  Future<void> _settings() => showSettingsDialog(context, widget.settings);
+
   // Layout
 
   void _setMode(ViewMode mode) {
@@ -199,19 +219,38 @@ class _EditorPageState extends State<EditorPage> {
     if (mode != ViewMode.preview) _editorFocus.requestFocus();
   }
 
+  /// A key with Command on a Mac and Control elsewhere.
+  static SingleActivator _key(LogicalKeyboardKey key, {bool shift = false}) {
+    final mac = defaultTargetPlatform == TargetPlatform.macOS;
+    return SingleActivator(key, control: !mac, meta: mac, shift: shift);
+  }
+
+  static final _keyNew = _key(LogicalKeyboardKey.keyN);
+  static final _keyOpen = _key(LogicalKeyboardKey.keyO);
+  static final _keySave = _key(LogicalKeyboardKey.keyS);
+  static final _keySaveAs = _key(LogicalKeyboardKey.keyS, shift: true);
+  static final _keyClose = _key(LogicalKeyboardKey.keyW);
+  static final _keySettings = _key(LogicalKeyboardKey.comma);
+  static final _keyQuit = _key(LogicalKeyboardKey.keyQ);
+  static final _keyView = {
+    ViewMode.edit: _key(LogicalKeyboardKey.digit1),
+    ViewMode.split: _key(LogicalKeyboardKey.digit2),
+    ViewMode.preview: _key(LogicalKeyboardKey.digit3),
+  };
+
   @override
   Widget build(BuildContext context) {
-    // Command on a Mac, Control elsewhere.
-    final mac = defaultTargetPlatform == TargetPlatform.macOS;
-    SingleActivator key(LogicalKeyboardKey key, {bool shift = false}) =>
-        SingleActivator(key, control: !mac, meta: mac, shift: shift);
-
     return CallbackShortcuts(
       bindings: {
-        key(LogicalKeyboardKey.keyN): _new,
-        key(LogicalKeyboardKey.keyO): _open,
-        key(LogicalKeyboardKey.keyS): _save,
-        key(LogicalKeyboardKey.keyS, shift: true): _saveAs,
+        _keyNew: _new,
+        _keyOpen: _open,
+        _keySave: _save,
+        _keySaveAs: _saveAs,
+        _keyClose: _new,
+        _keySettings: _settings,
+        _keyQuit: _quit,
+        for (final MapEntry(:key, :value) in _keyView.entries)
+          value: () => _setMode(key),
       },
       child: ListenableBuilder(
         listenable: _document,
@@ -220,9 +259,14 @@ class _EditorPageState extends State<EditorPage> {
             autofocus: true,
             child: Column(
               children: [
-                _toolbar(mac ? '⌘' : 'Ctrl+'),
-                const Divider(height: 1),
-                Expanded(child: _panes()),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(child: _panes()),
+                      PositionedDirectional(top: 8, end: 8, child: _menu()),
+                    ],
+                  ),
+                ),
                 const Divider(height: 1),
                 _StatusBar(document: _document),
               ],
@@ -233,57 +277,54 @@ class _EditorPageState extends State<EditorPage> {
     );
   }
 
-  Widget _toolbar(String mod) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'New (${mod}N)',
-            icon: const Icon(Icons.note_add_outlined),
-            onPressed: _new,
-          ),
-          IconButton(
-            tooltip: 'Open… (${mod}O)',
-            icon: const Icon(Icons.folder_open_outlined),
-            onPressed: _open,
-          ),
-          IconButton(
-            tooltip: 'Save (${mod}S)',
-            icon: const Icon(Icons.save_outlined),
-            onPressed: _document.modified || _document.path == null
-                ? _save
-                : null,
-          ),
-          IconButton(
-            tooltip: 'Save as… (${mod}Shift+S)',
-            icon: const Icon(Icons.save_as_outlined),
-            onPressed: _saveAs,
-          ),
-          const Spacer(),
-          SegmentedButton<ViewMode>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(
-                value: ViewMode.edit,
-                icon: Icon(Icons.edit_outlined),
-                tooltip: 'Text only',
-              ),
-              ButtonSegment(
-                value: ViewMode.split,
-                icon: Icon(Icons.vertical_split_outlined),
-                tooltip: 'Text and preview',
-              ),
-              ButtonSegment(
-                value: ViewMode.preview,
-                icon: Icon(Icons.visibility_outlined),
-                tooltip: 'Preview only',
-              ),
-            ],
-            selected: {_mode},
-            onSelectionChanged: (selected) => _setMode(selected.single),
-          ),
-        ],
+  /// The button in the corner and the menu it opens.
+  Widget _menu() {
+    final l = _l;
+    MenuItemButton item(
+      IconData icon,
+      String label,
+      MenuSerializableShortcut key,
+      VoidCallback? onPressed,
+    ) => MenuItemButton(
+      leadingIcon: Icon(icon),
+      shortcut: key,
+      onPressed: onPressed,
+      child: Text(label),
+    );
+    RadioMenuButton<ViewMode> view(ViewMode mode, String label) =>
+        RadioMenuButton<ViewMode>(
+          value: mode,
+          groupValue: _mode,
+          shortcut: _keyView[mode],
+          onChanged: (mode) => _setMode(mode!),
+          child: Text(label),
+        );
+    return MenuAnchor(
+      alignmentOffset: const Offset(0, 4),
+      menuChildren: [
+        item(Icons.note_add_outlined, l.menuNew, _keyNew, _new),
+        item(Icons.folder_open_outlined, l.menuOpen, _keyOpen, _open),
+        item(
+          Icons.save_outlined,
+          l.menuSave,
+          _keySave,
+          _document.modified || _document.path == null ? _save : null,
+        ),
+        item(Icons.save_as_outlined, l.menuSaveAs, _keySaveAs, _saveAs),
+        item(Icons.close, l.menuClose, _keyClose, _new),
+        const Divider(),
+        view(ViewMode.edit, l.menuViewEdit),
+        view(ViewMode.split, l.menuViewSplit),
+        view(ViewMode.preview, l.menuViewPreview),
+        const Divider(),
+        item(Icons.tune, l.menuSettings, _keySettings, _settings),
+        item(Icons.logout, l.menuQuit, _keyQuit, _quit),
+      ],
+      builder: (context, controller, _) => IconButton.filledTonal(
+        tooltip: l.menu,
+        icon: const Icon(Icons.menu),
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
       ),
     );
   }
@@ -304,10 +345,10 @@ class _EditorPageState extends State<EditorPage> {
         fontSize: 14,
         height: 1.4,
       ),
-      decoration: const InputDecoration(
+      decoration: InputDecoration(
         border: InputBorder.none,
-        contentPadding: EdgeInsets.all(16),
-        hintText: 'Write Markdown here…',
+        contentPadding: const EdgeInsets.all(16),
+        hintText: _l.editorHint,
       ),
     );
     final preview = ValueListenableBuilder<String>(
@@ -341,7 +382,9 @@ class _StatusBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final name = document.path ?? l.untitled;
     final style = theme.textTheme.bodySmall!.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
@@ -353,8 +396,7 @@ class _StatusBar extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                (document.path ?? 'Untitled') +
-                    (document.modified ? ' (changed)' : ''),
+                document.modified ? l.changedMark(name) : name,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -370,8 +412,8 @@ class _StatusBar extends StatelessWidget {
                 final column = offset - (before.lastIndexOf('\n') + 1) + 1;
                 final words = _word.allMatches(text).length;
                 return Text(
-                  'Line $line, column $column   '
-                  '$words ${words == 1 ? 'word' : 'words'}',
+                  '${l.statusPosition(line, column)}   '
+                  '${l.statusWords(words)}',
                 );
               },
             ),
