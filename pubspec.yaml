@@ -1,7 +1,7 @@
 name: simado
 description: "A simple Markdown editor for Linux, Windows and macOS."
 publish_to: 'none'
-version: 0.1.1+6
+version: 0.2.0+7
 
 environment:
   sdk: ^3.14.2
