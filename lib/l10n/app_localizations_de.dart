@@ -1,0 +1,146 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for German (`de`).
+class AppLocalizationsDe extends AppLocalizations {
+  AppLocalizationsDe([String locale = 'de']) : super(locale);
+
+  @override
+  String get appTitle => 'Simado';
+
+  @override
+  String get menu => 'Menü';
+
+  @override
+  String get menuNew => 'Neu';
+
+  @override
+  String get menuOpen => 'Öffnen…';
+
+  @override
+  String get menuSave => 'Speichern';
+
+  @override
+  String get menuSaveAs => 'Speichern unter…';
+
+  @override
+  String get menuClose => 'Schließen';
+
+  @override
+  String get menuViewEdit => 'Nur Text';
+
+  @override
+  String get menuViewSplit => 'Text und Vorschau';
+
+  @override
+  String get menuViewPreview => 'Nur Vorschau';
+
+  @override
+  String get menuSettings => 'Einstellungen…';
+
+  @override
+  String get menuQuit => 'Beenden';
+
+  @override
+  String get untitled => 'Unbenannt';
+
+  @override
+  String changedMark(String name) {
+    return '$name (geändert)';
+  }
+
+  @override
+  String get editorHint => 'Hier Markdown schreiben…';
+
+  @override
+  String statusPosition(int line, int column) {
+    return 'Zeile $line, Spalte $column';
+  }
+
+  @override
+  String statusWords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Wörter',
+      one: '1 Wort',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get unsavedTitle => 'Änderungen speichern?';
+
+  @override
+  String unsavedBody(String name) {
+    return '$name hat Änderungen, die nicht gespeichert sind.';
+  }
+
+  @override
+  String get unsavedBodyUntitled =>
+      'Dieses Dokument hat Änderungen, die nicht gespeichert sind.';
+
+  @override
+  String get save => 'Speichern';
+
+  @override
+  String get discard => 'Verwerfen';
+
+  @override
+  String get cancel => 'Abbrechen';
+
+  @override
+  String get close => 'Schließen';
+
+  @override
+  String errorOpen(String name, String reason) {
+    return '$name konnte nicht geöffnet werden: $reason';
+  }
+
+  @override
+  String errorNotText(String name) {
+    return '$name ist keine Textdatei in UTF-8.';
+  }
+
+  @override
+  String errorSave(String reason) {
+    return 'Speichern nicht möglich: $reason';
+  }
+
+  @override
+  String get fileTypeMarkdown => 'Markdown';
+
+  @override
+  String get fileTypeAll => 'Alle Dateien';
+
+  @override
+  String get defaultFileName => 'Unbenannt.md';
+
+  @override
+  String get settingsTitle => 'Einstellungen';
+
+  @override
+  String get settingsAppearance => 'Erscheinungsbild';
+
+  @override
+  String get modeSystem => 'System';
+
+  @override
+  String get modeLight => 'Hell';
+
+  @override
+  String get modeDark => 'Dunkel';
+
+  @override
+  String get settingsTheme => 'Farbschema';
+
+  @override
+  String get settingsLanguage => 'Sprache';
+
+  @override
+  String get languageSystem => 'Wie das System';
+}
