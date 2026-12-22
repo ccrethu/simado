@@ -16,7 +16,8 @@ You write plain Markdown on the left and see the formatted page on the right.
 - A file's Windows line ends and byte order mark are kept as they were.
 - `simado notes.md plan.md` opens files from the command line.
 
-Everything is in the menu that floats in the top corner, and on the keyboard:
+Everything is in the menu (the button at the top right, above the text), and on the
+keyboard:
 
 | Keys           | Command           |
 | -------------- | ----------------- |

@@ -39,13 +39,13 @@ Future<void> typeText(WidgetTester tester, String text) async {
   await tester.pump(const Duration(milliseconds: 250));
 }
 
-/// Opens the floating menu.
+/// Opens the menu.
 Future<void> openMenu(WidgetTester tester) async {
   await tester.tap(find.byTooltip('Menu'));
   await tester.pumpAndSettle();
 }
 
-/// Opens the floating menu and chooses the entry with [label].
+/// Opens the menu and chooses the entry with [label].
 Future<void> chooseFromMenu(WidgetTester tester, String label) async {
   await openMenu(tester);
   await tester.tap(find.text(label));

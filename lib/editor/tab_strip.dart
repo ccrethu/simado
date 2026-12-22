@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../texts/l10n_context.dart';
 import 'document.dart';
 import 'open_documents.dart';
+import 'pane_bar.dart';
 
-/// The open documents as tabs in a row, with a button for a new one. A
-/// click shows a document, its cross closes it ([onClose] asks first).
+/// The open documents as tabs in a row, with a button for a new one, to
+/// lie in a [PaneBar]. A click shows a document, its cross closes it
+/// ([onClose] asks first).
 class TabStrip extends StatelessWidget {
   const TabStrip({
     super.key,
@@ -21,45 +23,35 @@ class TabStrip extends StatelessWidget {
   /// then on its upper edge, towards the text.
   final bool atBottom;
 
-  static const height = 36.0;
-
   @override
   Widget build(BuildContext context) {
-    final l = context.l10n;
-    final colors = Theme.of(context).colorScheme;
-    return Material(
-      color: colors.surfaceContainer,
-      child: SizedBox(
-        height: height,
-        child: Row(
-          children: [
-            Flexible(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final document in documents.all)
-                      _Tab(
-                        key: ObjectKey(document),
-                        document: document,
-                        active: document == documents.active,
-                        atBottom: atBottom,
-                        onTap: () => documents.activate(document),
-                        onClose: () => onClose(document),
-                      ),
-                  ],
-                ),
-              ),
+    return Row(
+      children: [
+        Flexible(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final document in documents.all)
+                  _Tab(
+                    key: ObjectKey(document),
+                    document: document,
+                    active: document == documents.active,
+                    atBottom: atBottom,
+                    onTap: () => documents.activate(document),
+                    onClose: () => onClose(document),
+                  ),
+              ],
             ),
-            IconButton(
-              tooltip: l.menuNew,
-              iconSize: 18,
-              icon: const Icon(Icons.add),
-              onPressed: documents.addNew,
-            ),
-          ],
+          ),
         ),
-      ),
+        IconButton(
+          tooltip: context.l10n.menuNew,
+          iconSize: 18,
+          icon: const Icon(Icons.add),
+          onPressed: documents.addNew,
+        ),
+      ],
     );
   }
 }
@@ -98,7 +90,7 @@ class _Tab extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Container(
-            height: TabStrip.height,
+            height: PaneBar.height,
             padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
             decoration: BoxDecoration(
               color: active ? colors.surface : null,

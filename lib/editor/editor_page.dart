@@ -16,6 +16,7 @@ import 'document.dart';
 import 'editor_field.dart';
 import 'editor_menu.dart';
 import 'open_documents.dart';
+import 'pane_bar.dart';
 import 'preview.dart';
 import 'recent_files.dart';
 import 'status_bar.dart';
@@ -25,9 +26,9 @@ import 'unsaved_dialog.dart';
 /// What the window shows of the document.
 enum ViewMode { edit, split, preview }
 
-/// The window: the open documents as tabs, the text of one of them and
-/// its preview side by side, a menu that floats above them in the corner,
-/// and a line with the document's state.
+/// The window: a bar with the open documents as tabs and the menu button,
+/// the text of one document and its preview side by side, and a line with
+/// the document's state.
 class EditorPage extends StatefulWidget {
   const EditorPage({
     super.key,
@@ -315,11 +316,13 @@ class _EditorPageState extends State<EditorPage> {
         final commands = _commands(l);
         final tabsAtBottom =
             widget.settings.tabsPosition == TabsPosition.bottom;
+        final active = _documents.active;
         final tabs = TabStrip(
           documents: _documents,
           onClose: _close,
           atBottom: tabsAtBottom,
         );
+        final menu = EditorMenu(tooltip: l.menu, groups: commands);
         return CallbackShortcuts(
           bindings: shortcutsOf(commands),
           child: Scaffold(
@@ -327,22 +330,22 @@ class _EditorPageState extends State<EditorPage> {
               focusNode: _pageFocus,
               child: Column(
                 children: [
-                  if (!tabsAtBottom) ...[tabs, const Divider(height: 1)],
-                  Expanded(
-                    child: Stack(
-                      children: [
-                        Positioned.fill(child: _panes()),
-                        PositionedDirectional(
-                          top: 8,
-                          end: 8,
-                          child: EditorMenu(tooltip: l.menu, groups: commands),
-                        ),
-                      ],
-                    ),
+                  // The menu button is always above the text: beside the
+                  // tabs, or beside the document's name when they are below.
+                  PaneBar(
+                    trailing: menu,
+                    child: tabsAtBottom
+                        ? _BarTitle(active.name ?? l.untitled)
+                        : tabs,
                   ),
-                  if (tabsAtBottom) ...[const Divider(height: 1), tabs],
                   const Divider(height: 1),
-                  StatusBar(document: _documents.active),
+                  Expanded(child: _panes()),
+                  if (tabsAtBottom) ...[
+                    const Divider(height: 1),
+                    PaneBar(child: tabs),
+                  ],
+                  const Divider(height: 1),
+                  StatusBar(document: active),
                 ],
               ),
             ),
@@ -380,6 +383,33 @@ class _EditorPageState extends State<EditorPage> {
         if (_mode == ViewMode.split) const VerticalDivider(width: 1),
         if (_mode != ViewMode.edit) Expanded(child: preview),
       ],
+    );
+  }
+}
+
+/// The name of the document being shown, in the bar above the text while
+/// the tabs are below it.
+class _BarTitle extends StatelessWidget {
+  const _BarTitle(this.name);
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodyMedium!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
     );
   }
 }

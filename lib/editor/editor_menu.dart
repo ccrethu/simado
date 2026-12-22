@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'commands.dart';
 
-/// The button that floats in the corner and the menu it opens: the
-/// commands of [groups], with a line between the groups.
+/// The menu button, made for the end of a bar, and the menu it opens:
+/// the commands of [groups], with a line between the groups.
 class EditorMenu extends StatelessWidget {
   const EditorMenu({super.key, required this.tooltip, required this.groups});
 
@@ -15,8 +15,9 @@ class EditorMenu extends StatelessWidget {
     return MenuAnchor(
       alignmentOffset: const Offset(0, 4),
       menuChildren: _entries(context, groups),
-      builder: (context, controller, _) => IconButton.filledTonal(
+      builder: (context, controller, _) => IconButton(
         tooltip: tooltip,
+        iconSize: 20,
         icon: const Icon(Icons.menu),
         onPressed: () =>
             controller.isOpen ? controller.close() : controller.open(),
