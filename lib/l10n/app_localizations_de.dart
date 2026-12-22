@@ -143,4 +143,38 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get languageSystem => 'Wie das System';
+
+  @override
+  String get menuOpenRecent => 'Zuletzt geöffnet';
+
+  @override
+  String get menuClearRecent => 'Liste leeren';
+
+  @override
+  String get menuNoRecent => 'Keine zuletzt geöffneten Dateien';
+
+  @override
+  String get menuNextTab => 'Nächster Tab';
+
+  @override
+  String get menuPreviousTab => 'Vorheriger Tab';
+
+  @override
+  String tabClose(String name) {
+    return '$name schließen';
+  }
+
+  @override
+  String errorGone(String name) {
+    return '$name gibt es nicht mehr.';
+  }
+
+  @override
+  String get settingsTabs => 'Tabs';
+
+  @override
+  String get tabsTop => 'Oben';
+
+  @override
+  String get tabsBottom => 'Unten';
 }

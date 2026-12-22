@@ -21,22 +21,25 @@ void main() {
 
   test('changes are stored and read again at the next start', () async {
     SharedPreferences.setMockInitialValues({});
-    final settings = await Settings.load();
+    final store = await SharedPreferences.getInstance();
+    final settings = Settings(store);
     var notified = 0;
     settings.addListener(() => notified++);
 
     settings.themeMode = ThemeMode.dark;
     settings.preset = presetById('nord');
     settings.language = 'de';
-    expect(notified, 3);
+    settings.tabsPosition = TabsPosition.bottom;
+    expect(notified, 4);
 
-    final again = await Settings.load();
+    final again = Settings(store);
     expect(again.themeMode, ThemeMode.dark);
     expect(again.preset.id, 'nord');
     expect(again.language, 'de');
+    expect(again.tabsPosition, TabsPosition.bottom);
 
     again.language = null;
-    expect((await Settings.load()).language, isNull);
+    expect(Settings(store).language, isNull);
   });
 
   test('stored values that are not known fall back to the defaults', () async {
@@ -44,11 +47,13 @@ void main() {
       'themeMode': 'sepia',
       'theme': 'gone',
       'language': 'xx',
+      'tabsPosition': 'left',
     });
-    final settings = await Settings.load();
+    final settings = Settings(await SharedPreferences.getInstance());
     expect(settings.themeMode, ThemeMode.system);
     expect(settings.preset, themePresets.first);
     expect(settings.language, isNull);
+    expect(settings.tabsPosition, TabsPosition.top);
   });
 
   test('theme ids are unique', () {

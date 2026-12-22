@@ -44,5 +44,17 @@
   "modeDark": "Dark",
   "settingsTheme": "Theme",
   "settingsLanguage": "Language",
-  "languageSystem": "As the system"
+  "languageSystem": "As the system",
+  "menuOpenRecent": "Open recent",
+  "menuClearRecent": "Clear list",
+  "menuNoRecent": "No recent files",
+  "menuNextTab": "Next tab",
+  "menuPreviousTab": "Previous tab",
+  "tabClose": "Close {name}",
+  "@tabClose": {"placeholders": {"name": {"type": "String"}}},
+  "errorGone": "{name} is not there any more.",
+  "@errorGone": {"placeholders": {"name": {"type": "String"}}},
+  "settingsTabs": "Tabs",
+  "tabsTop": "Top",
+  "tabsBottom": "Bottom"
 }

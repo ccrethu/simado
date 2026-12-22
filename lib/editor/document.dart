@@ -34,6 +34,10 @@ class Document extends ChangeNotifier {
   /// Whether the text differs from what is stored.
   bool get modified => _modified;
 
+  /// Whether nothing was done with it yet: no file, no text. Opening a
+  /// file may take its place.
+  bool get isBlank => _path == null && !_modified && text.text.isEmpty;
+
   void _textChanged() {
     final now = text.text != _saved;
     if (now != _modified) {

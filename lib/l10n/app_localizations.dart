@@ -322,6 +322,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'As the system'**
   String get languageSystem;
+
+  /// No description provided for @menuOpenRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Open recent'**
+  String get menuOpenRecent;
+
+  /// No description provided for @menuClearRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear list'**
+  String get menuClearRecent;
+
+  /// No description provided for @menuNoRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'No recent files'**
+  String get menuNoRecent;
+
+  /// No description provided for @menuNextTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Next tab'**
+  String get menuNextTab;
+
+  /// No description provided for @menuPreviousTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous tab'**
+  String get menuPreviousTab;
+
+  /// No description provided for @tabClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close {name}'**
+  String tabClose(String name);
+
+  /// No description provided for @errorGone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is not there any more.'**
+  String errorGone(String name);
+
+  /// No description provided for @settingsTabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Tabs'**
+  String get settingsTabs;
+
+  /// No description provided for @tabsTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Top'**
+  String get tabsTop;
+
+  /// No description provided for @tabsBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom'**
+  String get tabsBottom;
 }
 
 class _AppLocalizationsDelegate

@@ -143,4 +143,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get languageSystem => 'As the system';
+
+  @override
+  String get menuOpenRecent => 'Open recent';
+
+  @override
+  String get menuClearRecent => 'Clear list';
+
+  @override
+  String get menuNoRecent => 'No recent files';
+
+  @override
+  String get menuNextTab => 'Next tab';
+
+  @override
+  String get menuPreviousTab => 'Previous tab';
+
+  @override
+  String tabClose(String name) {
+    return 'Close $name';
+  }
+
+  @override
+  String errorGone(String name) {
+    return '$name is not there any more.';
+  }
+
+  @override
+  String get settingsTabs => 'Tabs';
+
+  @override
+  String get tabsTop => 'Top';
+
+  @override
+  String get tabsBottom => 'Bottom';
 }
