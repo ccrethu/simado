@@ -3,58 +3,62 @@ import 'dart:io';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:simado/app.dart';
+import 'package:simado/editor/recent_files.dart';
+import 'package:simado/editor/tab_strip.dart';
 import 'package:simado/settings/settings.dart';
 
+import '../support.dart';
+
 void main() {
-  Future<void> type(WidgetTester tester, String text) async {
-    await tester.enterText(find.byKey(const Key('editor')), text);
-    // The preview follows a moment after the last key.
-    await tester.pump(const Duration(milliseconds: 250));
+  late Directory dir;
+
+  String file(String name, String text) {
+    final path = '${dir.path}/$name';
+    File(path).writeAsStringSync(text);
+    return path;
   }
 
-  /// Opens the floating menu and chooses the entry with [label].
-  Future<void> choose(WidgetTester tester, String label) async {
-    await tester.tap(find.byTooltip('Menu'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(label));
-    await tester.pumpAndSettle();
-  }
+  Finder inPreview(String text) =>
+      find.descendant(of: find.byType(Markdown), matching: find.text(text));
+  Finder tab(String name) =>
+      find.descendant(of: find.byType(TabStrip), matching: find.text(name));
+
+  setUp(() => dir = Directory.systemTemp.createTempSync('simado_test'));
+  tearDown(() => dir.deleteSync(recursive: true));
 
   testWidgets('typed Markdown appears formatted in the preview', (
     tester,
   ) async {
-    await tester.pumpWidget(SimadoApp(settings: Settings()));
-    expect(find.textContaining('Untitled'), findsOneWidget);
+    await tester.pumpWidget(testApp());
+    expect(tab('Untitled'), findsOneWidget);
 
-    await type(tester, '# Hello\n\nSome *text* here.');
+    await typeText(tester, '# Hello\n\nSome *text* here.');
 
-    final preview = find.byType(Markdown);
-    expect(
-      find.descendant(of: preview, matching: find.text('Hello')),
-      findsOneWidget,
-    );
+    expect(inPreview('Hello'), findsOneWidget);
     expect(find.text('Untitled (changed)'), findsOneWidget);
+    expect(tab('• Untitled'), findsOneWidget);
     expect(find.textContaining('4 words'), findsOneWidget);
   });
 
   testWidgets('the menu holds the file commands, the views and the settings', (
     tester,
   ) async {
-    await tester.pumpWidget(SimadoApp(settings: Settings()));
+    await tester.pumpWidget(testApp());
     expect(find.text('Open…'), findsNothing);
 
-    await tester.tap(find.byTooltip('Menu'));
-    await tester.pumpAndSettle();
+    await openMenu(tester);
     for (final label in [
       'New',
       'Open…',
+      'Open recent',
       'Save',
       'Save as…',
       'Close',
       'Text only',
       'Text and preview',
       'Preview only',
+      'Next tab',
+      'Previous tab',
       'Settings…',
       'Quit',
     ]) {
@@ -66,72 +70,163 @@ void main() {
   testWidgets('the view switches between text, both and preview', (
     tester,
   ) async {
-    await tester.pumpWidget(SimadoApp(settings: Settings()));
-    await type(tester, '# Hello');
+    await tester.pumpWidget(testApp());
+    await typeText(tester, '# Hello');
 
-    await choose(tester, 'Text only');
+    await chooseFromMenu(tester, 'Text only');
     expect(find.byKey(const Key('editor')), findsOneWidget);
     expect(find.byType(Markdown), findsNothing);
 
-    await choose(tester, 'Preview only');
+    await chooseFromMenu(tester, 'Preview only');
     expect(find.byKey(const Key('editor')), findsNothing);
     expect(find.byType(Markdown), findsOneWidget);
 
-    await choose(tester, 'Text and preview');
+    await chooseFromMenu(tester, 'Text and preview');
     expect(find.byKey(const Key('editor')), findsOneWidget);
     expect(find.byType(Markdown), findsOneWidget);
+    // The text was kept while only the preview was shown.
+    expect(find.text('# Hello'), findsOneWidget);
   });
 
-  testWidgets('New and Close ask before they give up changes', (tester) async {
-    await tester.pumpWidget(SimadoApp(settings: Settings()));
-    await type(tester, 'draft');
+  testWidgets('files given at the start are opened in tabs', (tester) async {
+    final a = file('a.md', '# From A');
+    final b = file('b.md', '# From B');
+    final recent = RecentFiles();
+    await pumpAppWithFiles(tester, [a, b], recent: recent);
 
-    await choose(tester, 'New');
+    expect(tab('a.md'), findsOneWidget);
+    expect(tab('b.md'), findsOneWidget);
+    expect(tab('Untitled'), findsNothing);
+    // The last one is shown.
+    expect(find.text(b), findsOneWidget);
+    expect(inPreview('From B'), findsOneWidget);
+    expect(recent.paths, [b, a]);
+
+    await tester.tap(tab('a.md'));
+    await tester.pumpAndSettle();
+    expect(find.text(a), findsOneWidget);
+    expect(inPreview('From A'), findsOneWidget);
+    expect(inPreview('From B'), findsNothing);
+  });
+
+  testWidgets('each tab keeps its own text', (tester) async {
+    await tester.pumpWidget(testApp());
+    await typeText(tester, 'first');
+
+    await chooseFromMenu(tester, 'New');
+    expect(tab('Untitled'), findsOneWidget);
+    expect(tab('• Untitled'), findsOneWidget);
+    await typeText(tester, 'second');
+    expect(inPreview('second'), findsOneWidget);
+
+    await chooseFromMenu(tester, 'Next tab');
+    expect(inPreview('first'), findsOneWidget);
+    expect(inPreview('second'), findsNothing);
+  });
+
+  testWidgets('closing a tab asks before it gives up changes', (tester) async {
+    await tester.pumpWidget(testApp());
+    await typeText(tester, 'draft');
+
+    await chooseFromMenu(tester, 'Close');
     expect(find.text('Save the changes?'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.text('Untitled (changed)'), findsOneWidget);
 
-    await choose(tester, 'Close');
+    await tester.tap(find.byTooltip('Close Untitled'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Discard'));
     await tester.pumpAndSettle();
-    expect(find.text('Untitled'), findsOneWidget);
+    // The last tab leaves an empty document.
+    expect(tab('Untitled'), findsOneWidget);
     expect(find.text('draft'), findsNothing);
   });
 
-  testWidgets('a file given at the start is opened', (tester) async {
-    final dir = Directory.systemTemp.createTempSync('simado_test');
-    addTearDown(() => dir.deleteSync(recursive: true));
-    final file = File('${dir.path}/note.md')..writeAsStringSync('# From disk');
+  testWidgets('closing one of two tabs shows the other', (tester) async {
+    final a = file('a.md', '# From A');
+    final b = file('b.md', '# From B');
+    await pumpAppWithFiles(tester, [a, b]);
 
-    await tester.runAsync(() async {
-      await tester.pumpWidget(
-        SimadoApp(settings: Settings(), initialPath: file.path),
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-    });
-    await tester.pump();
+    await tester.tap(find.byTooltip('Close b.md'));
+    await tester.pumpAndSettle();
+    expect(tab('b.md'), findsNothing);
+    expect(find.text(a), findsOneWidget);
+    expect(inPreview('From A'), findsOneWidget);
+  });
 
-    expect(find.text(file.path), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(Markdown),
-        matching: find.text('From disk'),
-      ),
-      findsOneWidget,
-    );
+  testWidgets('recent files are in the menu, open again and can be cleared', (
+    tester,
+  ) async {
+    final a = file('a.md', '# From A');
+    final recent = RecentFiles();
+    await tester.pumpWidget(testApp(recent: recent));
+
+    await chooseFromMenu(tester, 'Open recent');
+    expect(find.text('No recent files'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 300));
+    await tester.pumpAndSettle();
+
+    recent.add(a);
+    await openMenu(tester);
+    await tester.tap(find.text('Open recent'));
+    await tester.pumpAndSettle();
+    expect(find.text(dir.path), findsOneWidget);
+    await tester.tap(find.text('a.md'));
+    await settleFiles(tester);
+    expect(tab('a.md'), findsOneWidget);
+    expect(inPreview('From A'), findsOneWidget);
+
+    await openMenu(tester);
+    await tester.tap(find.text('Open recent'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clear list'));
+    await tester.pumpAndSettle();
+    expect(recent.isEmpty, isTrue);
+  });
+
+  testWidgets('a recent file that is gone is reported and leaves the list', (
+    tester,
+  ) async {
+    final gone = '${dir.path}/gone.md';
+    final recent = RecentFiles()..add(gone);
+    await tester.pumpWidget(testApp(recent: recent));
+
+    await openMenu(tester);
+    await tester.tap(find.text('Open recent'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('gone.md'));
+    await settleFiles(tester);
+    expect(find.text('gone.md is not there any more.'), findsOneWidget);
+    expect(recent.isEmpty, isTrue);
+  });
+
+  testWidgets('the tabs are above the text or below it', (tester) async {
+    final settings = Settings();
+    await tester.pumpWidget(testApp(settings: settings));
+    double top(Finder finder) => tester.getTopLeft(finder).dy;
+    final tabs = find.byType(TabStrip);
+    final editor = find.byKey(const Key('editor'));
+    expect(top(tabs), lessThan(top(editor)));
+
+    await chooseFromMenu(tester, 'Settings…');
+    await tester.ensureVisible(find.text('Bottom'));
+    await tester.tap(find.text('Bottom'));
+    await tester.pumpAndSettle();
+    expect(settings.tabsPosition, TabsPosition.bottom);
+    expect(top(tabs), greaterThan(top(editor)));
   });
 
   testWidgets('the settings change the language, the theme and the mode', (
     tester,
   ) async {
     final settings = Settings();
-    await tester.pumpWidget(SimadoApp(settings: settings));
+    await tester.pumpWidget(testApp(settings: settings));
     ThemeData theme() =>
         Theme.of(tester.element(find.byKey(const Key('editor'))));
     final before = theme().colorScheme.surface;
 
-    await choose(tester, 'Settings…');
+    await chooseFromMenu(tester, 'Settings…');
     expect(find.text('Appearance'), findsOneWidget);
 
     // The window of the test is small: the language is further down.
@@ -158,7 +253,7 @@ void main() {
     await tester.tap(find.text('Schließen'));
     await tester.pumpAndSettle();
     expect(find.text('Einstellungen'), findsNothing);
-    expect(find.text('Unbenannt'), findsOneWidget);
+    expect(tab('Unbenannt'), findsOneWidget);
     expect(find.byTooltip('Menü'), findsOneWidget);
   });
 }

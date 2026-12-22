@@ -11,39 +11,50 @@ import '../l10n/app_localizations.dart';
 import '../settings/settings.dart';
 import '../settings/settings_dialog.dart';
 import '../texts/l10n_context.dart';
-import '../theme/monospace.dart';
 import 'commands.dart';
 import 'document.dart';
+import 'editor_field.dart';
 import 'editor_menu.dart';
+import 'open_documents.dart';
 import 'preview.dart';
+import 'recent_files.dart';
 import 'status_bar.dart';
+import 'tab_strip.dart';
 import 'unsaved_dialog.dart';
 
 /// What the window shows of the document.
 enum ViewMode { edit, split, preview }
 
-/// The window: the text and its preview side by side, a menu that floats
-/// above them in the corner, and a line with the document's state.
+/// The window: the open documents as tabs, the text of one of them and
+/// its preview side by side, a menu that floats above them in the corner,
+/// and a line with the document's state.
 class EditorPage extends StatefulWidget {
-  const EditorPage({super.key, required this.settings, this.initialPath});
+  const EditorPage({
+    super.key,
+    required this.settings,
+    required this.recent,
+    this.initialPaths = const [],
+  });
 
   final Settings settings;
+  final RecentFiles recent;
 
-  /// A file to open at the start.
-  final String? initialPath;
+  /// Files to open at the start.
+  final List<String> initialPaths;
 
   @override
   State<EditorPage> createState() => _EditorPageState();
 }
 
 class _EditorPageState extends State<EditorPage> {
-  final _document = Document();
-  final _editorFocus = FocusNode();
+  final _documents = OpenDocuments();
 
-  /// The text the preview shows: the editor's, a moment after the last
-  /// key, so that typing is not held up by formatting the page.
-  final _previewText = ValueNotifier<String>('');
-  Timer? _previewTimer;
+  /// Keeps the text fields (cursor, undo steps) while only the preview
+  /// is shown.
+  final _editorsKey = GlobalKey();
+
+  /// Takes the keys while no text field is shown.
+  final _pageFocus = FocusNode();
 
   late final AppLifecycleListener _lifecycle;
   var _mode = ViewMode.split;
@@ -51,31 +62,16 @@ class _EditorPageState extends State<EditorPage> {
   @override
   void initState() {
     super.initState();
-    _document.text.addListener(_schedulePreview);
     _lifecycle = AppLifecycleListener(onExitRequested: _exitRequested);
-    final path = widget.initialPath;
-    if (path != null) unawaited(_load(path));
+    unawaited(_openPaths(widget.initialPaths));
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
-    _previewTimer?.cancel();
-    _previewText.dispose();
-    _editorFocus.dispose();
-    _document.dispose();
+    _pageFocus.dispose();
+    _documents.dispose();
     super.dispose();
-  }
-
-  void _schedulePreview() {
-    if (_document.text.text == _previewText.value) return;
-    _previewTimer?.cancel();
-    _previewTimer = Timer(const Duration(milliseconds: 200), _showPreviewNow);
-  }
-
-  void _showPreviewNow() {
-    _previewTimer?.cancel();
-    _previewText.value = _document.text.text;
   }
 
   // File commands
@@ -88,48 +84,47 @@ class _EditorPageState extends State<EditorPage> {
     XTypeGroup(label: l.fileTypeAll),
   ];
 
-  /// Leaves the window with an empty document. "New" and "Close" are both
-  /// this while the window holds one document.
-  Future<void> _new() async {
-    if (!await _mayDiscard()) return;
-    _document.clear();
-    _showPreviewNow();
-    _editorFocus.requestFocus();
-  }
-
   Future<void> _open() async {
-    if (!await _mayDiscard() || !mounted) return;
-    final file = await openFile(
+    final files = await openFiles(
       acceptedTypeGroups: _fileTypes(context.l10n),
-      initialDirectory: _document.folder,
+      initialDirectory: _documents.active.folder,
     );
-    if (file != null) await _load(file.path);
+    await _openPaths([for (final file in files) file.path]);
   }
 
-  Future<void> _load(String path) async {
-    try {
-      await _document.load(path);
-      _showPreviewNow();
-    } on FileSystemException catch (e) {
-      _report((l) => l.errorOpen(p.basename(path), _reason(e)));
-    } on FormatException {
-      _report((l) => l.errorNotText(p.basename(path)));
+  /// Opens each of [paths] in a tab; what cannot be opened is reported
+  /// and leaves the list of recent files.
+  Future<void> _openPaths(List<String> paths) async {
+    for (final path in paths) {
+      final name = p.basename(path);
+      try {
+        final document = await _documents.open(path);
+        widget.recent.add(document.path!);
+      } on FileSystemException catch (e) {
+        widget.recent.remove(path);
+        final gone = !File(path).existsSync();
+        _report(
+          (l) => gone ? l.errorGone(name) : l.errorOpen(name, _reason(e)),
+        );
+      } on FormatException {
+        _report((l) => l.errorNotText(name));
+      }
     }
   }
 
-  /// Saves to the document's file, asking for one if it has none.
-  /// Returns whether the text is stored now.
-  Future<bool> _save() async {
-    if (_document.path == null) return _saveAs();
-    return _write(null);
+  /// Saves [document] to its file, asking for one if it has none.
+  /// Returns whether its text is stored now.
+  Future<bool> _save(Document document) async {
+    if (document.path == null) return _saveAs(document);
+    return _write(document, null);
   }
 
-  Future<bool> _saveAs() async {
+  Future<bool> _saveAs(Document document) async {
     final l = context.l10n;
     final location = await getSaveLocation(
       acceptedTypeGroups: _fileTypes(l),
-      initialDirectory: _document.folder,
-      suggestedName: _document.name ?? l.defaultFileName,
+      initialDirectory: document.folder,
+      suggestedName: document.name ?? l.defaultFileName,
     );
     if (location == null) return false;
     var path = location.path;
@@ -137,12 +132,13 @@ class _EditorPageState extends State<EditorPage> {
     if (p.extension(path).isEmpty && !File('$path.md').existsSync()) {
       path = '$path.md';
     }
-    return _write(path);
+    return _write(document, path);
   }
 
-  Future<bool> _write(String? path) async {
+  Future<bool> _write(Document document, String? path) async {
     try {
-      await _document.save(path);
+      await document.save(path);
+      widget.recent.add(document.path!);
       return true;
     } on FileSystemException catch (e) {
       _report((l) => l.errorSave(_reason(e)));
@@ -160,21 +156,32 @@ class _EditorPageState extends State<EditorPage> {
       ..showSnackBar(SnackBar(content: Text(message(context.l10n))));
   }
 
-  // Changes that are not saved
+  // Closing, and changes that are not saved
 
-  /// Whether the document may be replaced or closed: it has no changes,
-  /// or the user saved them or gave them up.
-  Future<bool> _mayDiscard() async {
-    if (!_document.modified) return true;
-    return switch (await askUnsaved(context, _document.name)) {
-      Unsaved.save => _save(),
+  /// Whether [document] may be closed: it has no changes, or the user
+  /// saved them or gave them up. The document is shown while asking.
+  Future<bool> _mayDiscard(Document document) async {
+    if (!document.modified) return true;
+    _documents.activate(document);
+    return switch (await askUnsaved(context, document.name)) {
+      Unsaved.save => _save(document),
       Unsaved.discard => true,
       Unsaved.cancel => false,
     };
   }
 
+  Future<void> _close(Document document) async {
+    if (await _mayDiscard(document)) _documents.close(document);
+  }
+
+  /// Asks about every document with changes; one "Cancel" keeps the app.
   Future<AppExitResponse> _exitRequested() async {
-    return await _mayDiscard() ? AppExitResponse.exit : AppExitResponse.cancel;
+    for (final document in _documents.modified) {
+      if (!mounted || !await _mayDiscard(document)) {
+        return AppExitResponse.cancel;
+      }
+    }
+    return AppExitResponse.exit;
   }
 
   /// Ends the app the way closing the window does, so it asks first.
@@ -186,12 +193,13 @@ class _EditorPageState extends State<EditorPage> {
 
   void _setMode(ViewMode mode) {
     setState(() => _mode = mode);
-    if (mode != ViewMode.edit) _showPreviewNow();
-    if (mode != ViewMode.preview) _editorFocus.requestFocus();
+    if (mode == ViewMode.preview) _pageFocus.requestFocus();
   }
 
   /// All that the menu offers and the keys do, in the menu's order.
   List<List<Command>> _commands(AppLocalizations l) {
+    final active = _documents.active;
+    final recent = widget.recent;
     Command view(ViewMode mode, String label, LogicalKeyboardKey key) =>
         Command(
           label: label,
@@ -199,13 +207,25 @@ class _EditorPageState extends State<EditorPage> {
           selected: _mode == mode,
           run: () => _setMode(mode),
         );
+    Command tab(String label, int steps) => Command(
+      label: label,
+      icon: steps > 0 ? Icons.arrow_forward : Icons.arrow_back,
+      // Control on every system, as browsers and editors have it.
+      shortcut: SingleActivator(
+        LogicalKeyboardKey.tab,
+        control: true,
+        shift: steps < 0,
+      ),
+      enabled: _documents.all.length > 1,
+      run: () => _documents.activateBy(steps),
+    );
     return [
       [
         Command(
           label: l.menuNew,
           icon: Icons.note_add_outlined,
           shortcut: commandKey(LogicalKeyboardKey.keyN),
-          run: _new,
+          run: _documents.addNew,
         ),
         Command(
           label: l.menuOpen,
@@ -213,24 +233,50 @@ class _EditorPageState extends State<EditorPage> {
           shortcut: commandKey(LogicalKeyboardKey.keyO),
           run: _open,
         ),
+        Command.submenu(
+          label: l.menuOpenRecent,
+          icon: Icons.history,
+          children: [
+            if (recent.isEmpty)
+              [Command(label: l.menuNoRecent, enabled: false, run: () {})],
+            if (!recent.isEmpty) ...[
+              [
+                for (final path in recent.paths)
+                  Command(
+                    label: p.basename(path),
+                    detail: p.dirname(path),
+                    icon: Icons.description_outlined,
+                    run: () => _openPaths([path]),
+                  ),
+              ],
+              [
+                Command(
+                  label: l.menuClearRecent,
+                  icon: Icons.delete_sweep_outlined,
+                  run: recent.clear,
+                ),
+              ],
+            ],
+          ],
+        ),
         Command(
           label: l.menuSave,
           icon: Icons.save_outlined,
           shortcut: commandKey(LogicalKeyboardKey.keyS),
-          enabled: _document.modified || _document.path == null,
-          run: _save,
+          enabled: active.modified || active.path == null,
+          run: () => _save(active),
         ),
         Command(
           label: l.menuSaveAs,
           icon: Icons.save_as_outlined,
           shortcut: commandKey(LogicalKeyboardKey.keyS, shift: true),
-          run: _saveAs,
+          run: () => _saveAs(active),
         ),
         Command(
           label: l.menuClose,
           icon: Icons.close,
           shortcut: commandKey(LogicalKeyboardKey.keyW),
-          run: _new,
+          run: () => _close(active),
         ),
       ],
       [
@@ -238,6 +284,7 @@ class _EditorPageState extends State<EditorPage> {
         view(ViewMode.split, l.menuViewSplit, LogicalKeyboardKey.digit2),
         view(ViewMode.preview, l.menuViewPreview, LogicalKeyboardKey.digit3),
       ],
+      [tab(l.menuNextTab, 1), tab(l.menuPreviousTab, -1)],
       [
         Command(
           label: l.menuSettings,
@@ -259,20 +306,32 @@ class _EditorPageState extends State<EditorPage> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     return ListenableBuilder(
-      listenable: _document,
+      listenable: Listenable.merge([
+        _documents,
+        widget.recent,
+        widget.settings,
+      ]),
       builder: (context, _) {
         final commands = _commands(l);
+        final tabsAtBottom =
+            widget.settings.tabsPosition == TabsPosition.bottom;
+        final tabs = TabStrip(
+          documents: _documents,
+          onClose: _close,
+          atBottom: tabsAtBottom,
+        );
         return CallbackShortcuts(
           bindings: shortcutsOf(commands),
           child: Scaffold(
             body: Focus(
-              autofocus: true,
+              focusNode: _pageFocus,
               child: Column(
                 children: [
+                  if (!tabsAtBottom) ...[tabs, const Divider(height: 1)],
                   Expanded(
                     child: Stack(
                       children: [
-                        Positioned.fill(child: _panes(l)),
+                        Positioned.fill(child: _panes()),
                         PositionedDirectional(
                           top: 8,
                           end: 8,
@@ -281,8 +340,9 @@ class _EditorPageState extends State<EditorPage> {
                       ],
                     ),
                   ),
+                  if (tabsAtBottom) ...[const Divider(height: 1), tabs],
                   const Divider(height: 1),
-                  StatusBar(document: _document),
+                  StatusBar(document: _documents.active),
                 ],
               ),
             ),
@@ -292,38 +352,34 @@ class _EditorPageState extends State<EditorPage> {
     );
   }
 
-  Widget _panes(AppLocalizations l) {
-    final editor = TextField(
-      key: const Key('editor'),
-      controller: _document.text,
-      focusNode: _editorFocus,
-      autofocus: true,
-      expands: true,
-      maxLines: null,
-      textAlignVertical: TextAlignVertical.top,
-      keyboardType: TextInputType.multiline,
-      style: monospace.copyWith(fontSize: 14, height: 1.4),
-      decoration: InputDecoration(
-        border: InputBorder.none,
-        contentPadding: const EdgeInsets.all(16),
-        hintText: l.editorHint,
-      ),
+  Widget _panes() {
+    final active = _documents.active;
+    final showEditor = _mode != ViewMode.preview;
+    // One text field per document, the active one on top.
+    final editors = IndexedStack(
+      key: _editorsKey,
+      index: _documents.activeIndex,
+      sizing: StackFit.expand,
+      children: [
+        for (final document in _documents.all)
+          EditorField(
+            key: ObjectKey(document),
+            document: document,
+            active: showEditor && document == active,
+          ),
+      ],
     );
-    final preview = ValueListenableBuilder<String>(
-      valueListenable: _previewText,
-      builder: (context, text, _) =>
-          Preview(text: text, folder: _document.folder),
+    final preview = LivePreview(document: active);
+    return Row(
+      children: [
+        if (showEditor)
+          Expanded(child: editors)
+        else
+          // Kept, not shown: in a size of its own, as the row gives none.
+          Offstage(child: SizedBox(width: 400, height: 400, child: editors)),
+        if (_mode == ViewMode.split) const VerticalDivider(width: 1),
+        if (_mode != ViewMode.edit) Expanded(child: preview),
+      ],
     );
-    return switch (_mode) {
-      ViewMode.edit => editor,
-      ViewMode.preview => preview,
-      ViewMode.split => Row(
-        children: [
-          Expanded(child: editor),
-          const VerticalDivider(width: 1),
-          Expanded(child: preview),
-        ],
-      ),
-    };
   }
 }

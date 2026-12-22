@@ -10,9 +10,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:simado/app.dart';
+import 'package:simado/editor/recent_files.dart';
 import 'package:simado/settings/settings.dart';
 import 'package:simado/theme/themes.dart';
+
+import '../support.dart';
 
 const _render = bool.fromEnvironment('RENDER_SCREENS');
 const _fonts =
@@ -52,15 +54,18 @@ Future<void> _shot(WidgetTester tester, String name) async {
   });
 }
 
-Future<Settings> _open(WidgetTester tester, {Settings? settings}) async {
+Future<Settings> _open(
+  WidgetTester tester, {
+  Settings? settings,
+  RecentFiles? recent,
+}) async {
   tester.view
     ..physicalSize = const Size(1100, 720)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final chosen = settings ?? Settings();
-  await tester.pumpWidget(SimadoApp(settings: chosen));
-  await tester.enterText(find.byKey(const Key('editor')), _sample);
-  await tester.pump(const Duration(milliseconds: 250));
+  await tester.pumpWidget(testApp(settings: chosen, recent: recent));
+  await typeText(tester, _sample);
   return chosen;
 }
 
@@ -90,22 +95,33 @@ void main() {
     WidgetsApp.debugAllowBannerOverride = false;
   });
 
-  testWidgets('the window with its menu open', skip: !_render, (tester) async {
-    await _open(tester);
+  testWidgets('the window, its menu and the recent files', skip: !_render, (
+    tester,
+  ) async {
+    final recent = RecentFiles()
+      ..add('/home/anna/garden/budget.md')
+      ..add('/home/anna/garden/meeting-notes.md');
+    final settings = await _open(tester, recent: recent);
+    await chooseFromMenu(tester, 'New');
+    await typeText(tester, 'A second document.');
     await _shot(tester, 'window');
-    await tester.tap(find.byTooltip('Menu'));
-    await tester.pumpAndSettle();
+    await openMenu(tester);
     await _shot(tester, 'menu');
+    await tester.tap(find.text('Open recent'));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'menu_recent');
+    await tester.tapAt(const Offset(10, 300));
+    await tester.pumpAndSettle();
+    settings.tabsPosition = TabsPosition.bottom;
+    await tester.pumpAndSettle();
+    await _shot(tester, 'window_tabs_bottom');
   });
 
   testWidgets('the settings, light and in German and dark', skip: !_render, (
     tester,
   ) async {
     final settings = await _open(tester);
-    await tester.tap(find.byTooltip('Menu'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings…'));
-    await tester.pumpAndSettle();
+    await chooseFromMenu(tester, 'Settings…');
     await _shot(tester, 'settings');
 
     settings

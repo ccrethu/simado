@@ -6,13 +6,15 @@ You write plain Markdown on the left and see the formatted page on the right.
 
 ## What it does
 
-- New, open, save, save as and close, with the system's file dialogs.
+- Several files open at once, each in a tab; new, open (also several at a time), save,
+  save as and close, with the system's file dialogs.
+- "Open recent" in the menu lists the last ten files; "Clear list" there empties it.
 - Text and preview side by side, or only one of them.
 - The preview follows while you type: headings, lists, task lists, tables, quotes,
   code, links, and pictures that lie next to the file.
-- It asks before changes are lost: on New, Open, Close and when the window is closed.
+- It asks before changes are lost: when a tab or the window is closed.
 - A file's Windows line ends and byte order mark are kept as they were.
-- `simado file.md` opens a file from the command line.
+- `simado notes.md plan.md` opens files from the command line.
 
 Everything is in the menu that floats in the top corner, and on the keyboard:
 
@@ -26,16 +28,19 @@ Everything is in the menu that floats in the top corner, and on the keyboard:
 | Ctrl+1         | Text only         |
 | Ctrl+2         | Text and preview  |
 | Ctrl+3         | Preview only      |
+| Ctrl+Tab       | Next tab          |
+| Ctrl+Shift+Tab | Previous tab      |
 | Ctrl+,         | Settings          |
 | Ctrl+Q         | Quit              |
 
-On a Mac the keys are with ⌘ in place of Ctrl.
+On a Mac the keys are with ⌘ in place of Ctrl, except the two for the tabs.
 
 ### Settings
 
 - **Appearance:** light, dark, or as the system is set.
 - **Theme:** Simado, Solarized, Gruvbox, Nord, Catppuccin, GitHub, Tokyo Night, One and
   Rosé Pine, each with a light and a dark form.
+- **Tabs:** above the text or below it.
 - **Language:** English or German, or the system's language.
 
 A choice applies at once and is kept for the next start.
@@ -67,7 +72,7 @@ flutter test
 ```
 
 To look at the screens without starting the app, this draws them into
-`build/screen_renders/` (the window, the menu, the settings, every theme):
+`build/screen_renders/` (the window, the menu, the recent files, the settings, every theme):
 
 ```sh
 flutter test test/visual/screens_render_test.dart --dart-define=RENDER_SCREENS=true
@@ -79,7 +84,7 @@ flutter test test/visual/screens_render_test.dart --dart-define=RENDER_SCREENS=t
 | ------------------------ | ---------------------------------------------------------------- |
 | `packages/simado_text/`  | Pure Dart: a text file's line ends and byte order mark, counting words, line and column |
 | `lib/main.dart`, `lib/app.dart` | Start, and the app with its theme and language            |
-| `lib/editor/`            | The window: document, commands, menu, preview, status line       |
+| `lib/editor/`            | The window: open documents, tabs, commands, menu, recent files, preview, status line |
 | `lib/settings/`          | What the user chose, where it is kept, and the settings window   |
 | `lib/theme/`             | The themes and the fixed-width font                              |
 | `lib/texts/`             | `context.l10n`, the way to the translated texts                  |

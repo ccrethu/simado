@@ -15,7 +15,6 @@ class StatusBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    final name = document.path ?? l.untitled;
     return DefaultTextStyle(
       style: theme.textTheme.bodySmall!.copyWith(
         color: theme.colorScheme.onSurfaceVariant,
@@ -27,10 +26,13 @@ class StatusBar extends StatelessWidget {
             Expanded(
               child: ListenableBuilder(
                 listenable: document,
-                builder: (context, _) => Text(
-                  document.modified ? l.changedMark(name) : name,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                builder: (context, _) {
+                  final name = document.path ?? l.untitled;
+                  return Text(
+                    document.modified ? l.changedMark(name) : name,
+                    overflow: TextOverflow.ellipsis,
+                  );
+                },
               ),
             ),
             ValueListenableBuilder<TextEditingValue>(

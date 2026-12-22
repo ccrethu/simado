@@ -177,4 +177,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tabsBottom => 'Bottom';
+
+  @override
+  String tabChanged(String name) {
+    return '• $name';
+  }
 }

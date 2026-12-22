@@ -47,5 +47,6 @@
   "errorGone": "{name} gibt es nicht mehr.",
   "settingsTabs": "Tabs",
   "tabsTop": "Oben",
-  "tabsBottom": "Unten"
+  "tabsBottom": "Unten",
+  "tabChanged": "• {name}"
 }

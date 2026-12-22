@@ -14,12 +14,7 @@ class EditorMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     return MenuAnchor(
       alignmentOffset: const Offset(0, 4),
-      menuChildren: [
-        for (final (index, group) in groups.indexed) ...[
-          if (index > 0) const Divider(),
-          for (final command in group) _entry(command),
-        ],
-      ],
+      menuChildren: _entries(context, groups),
       builder: (context, controller, _) => IconButton.filledTonal(
         tooltip: tooltip,
         icon: const Icon(Icons.menu),
@@ -29,7 +24,26 @@ class EditorMenu extends StatelessWidget {
     );
   }
 
-  Widget _entry(Command command) {
+  static List<Widget> _entries(
+    BuildContext context,
+    List<List<Command>> groups,
+  ) => [
+    for (final (index, group) in groups.indexed) ...[
+      if (index > 0) const Divider(),
+      for (final command in group) _entry(context, command),
+    ],
+  ];
+
+  static Widget _entry(BuildContext context, Command command) {
+    final label = Text(command.label);
+    final icon = command.icon == null ? null : Icon(command.icon);
+    if (command.children.isNotEmpty) {
+      return SubmenuButton(
+        leadingIcon: icon,
+        menuChildren: _entries(context, command.children),
+        child: label,
+      );
+    }
     final run = command.enabled ? command.run : null;
     final selected = command.selected;
     if (selected != null) {
@@ -38,14 +52,28 @@ class EditorMenu extends StatelessWidget {
         groupValue: selected,
         shortcut: command.shortcut,
         onChanged: run == null ? null : (_) => run(),
-        child: Text(command.label),
+        child: label,
       );
     }
+    final detail = command.detail;
     return MenuItemButton(
-      leadingIcon: Icon(command.icon),
+      leadingIcon: icon,
       shortcut: command.shortcut,
       onPressed: run,
-      child: Text(command.label),
+      trailingIcon: detail == null
+          ? null
+          : ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 280),
+              child: Text(
+                detail,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+      child: label,
     );
   }
 }

@@ -7,17 +7,37 @@ import 'package:material_ui/material_ui.dart';
 class Command {
   const Command({
     required this.label,
-    required this.shortcut,
-    required this.run,
+    required VoidCallback this.run,
+    this.shortcut,
     this.icon,
+    this.detail,
     this.selected,
     this.enabled = true,
-  });
+  }) : children = const [];
+
+  /// An entry that opens a further menu of [children], in groups.
+  const Command.submenu({
+    required this.label,
+    required this.children,
+    this.icon,
+  }) : run = null,
+       shortcut = null,
+       detail = null,
+       selected = null,
+       enabled = true;
 
   final String label;
   final IconData? icon;
-  final SingleActivator shortcut;
-  final VoidCallback run;
+
+  /// The key that does it, if it has one.
+  final SingleActivator? shortcut;
+
+  /// What it does; null for a submenu.
+  final VoidCallback? run;
+
+  /// More about it in fewer words, shown beside the label (a file's
+  /// folder).
+  final String? detail;
 
   /// For one of several choices (the views): whether it is the one in
   /// use. Null for a command that is no choice.
@@ -25,6 +45,9 @@ class Command {
 
   /// Whether it can be done now.
   final bool enabled;
+
+  /// The groups of a submenu; empty for a command.
+  final List<List<Command>> children;
 }
 
 /// A key with Command on a Mac and Control elsewhere.
@@ -33,11 +56,15 @@ SingleActivator commandKey(LogicalKeyboardKey key, {bool shift = false}) {
   return SingleActivator(key, control: !mac, meta: mac, shift: shift);
 }
 
-/// The keys of the commands in [groups] that can be done now.
+/// The keys of the commands in [groups] (and their submenus) that can be
+/// done now.
 Map<ShortcutActivator, VoidCallback> shortcutsOf(List<List<Command>> groups) {
   return {
     for (final group in groups)
-      for (final command in group)
-        if (command.enabled) command.shortcut: command.run,
+      for (final command in group) ...{
+        if (command.enabled && command.shortcut != null && command.run != null)
+          command.shortcut!: command.run!,
+        ...shortcutsOf(command.children),
+      },
   };
 }

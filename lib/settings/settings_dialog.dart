@@ -70,6 +70,21 @@ class SettingsDialog extends StatelessWidget {
                   ),
                 ),
                 _Section(
+                  title: l.settingsTabs,
+                  child: _Choice<TabsPosition>(
+                    options: {
+                      TabsPosition.top: l.tabsTop,
+                      TabsPosition.bottom: l.tabsBottom,
+                    },
+                    icons: const {
+                      TabsPosition.top: Icons.vertical_align_top,
+                      TabsPosition.bottom: Icons.vertical_align_bottom,
+                    },
+                    selected: settings.tabsPosition,
+                    onSelected: (place) => settings.tabsPosition = place,
+                  ),
+                ),
+                _Section(
                   title: l.settingsLanguage,
                   // The empty code stands for the system's language.
                   child: _Choice<String>(

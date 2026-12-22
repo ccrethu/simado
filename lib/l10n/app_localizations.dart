@@ -382,6 +382,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Bottom'**
   String get tabsBottom;
+
+  /// A tab whose document has changes that are not saved.
+  ///
+  /// In en, this message translates to:
+  /// **'• {name}'**
+  String tabChanged(String name);
 }
 
 class _AppLocalizationsDelegate

@@ -1,19 +1,28 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'editor/editor_page.dart';
+import 'editor/recent_files.dart';
 import 'l10n/app_localizations.dart';
 import 'settings/settings.dart';
 import 'texts/l10n_context.dart';
 import 'theme/themes.dart';
 
 class SimadoApp extends StatelessWidget {
-  const SimadoApp({super.key, required this.settings, this.initialPath});
+  const SimadoApp({
+    super.key,
+    required this.settings,
+    required this.recent,
+    this.initialPaths = const [],
+  });
 
   /// What the user chose: the app follows its changes.
   final Settings settings;
 
-  /// A file to open at the start.
-  final String? initialPath;
+  /// The files opened last, for the menu.
+  final RecentFiles recent;
+
+  /// Files to open at the start.
+  final List<String> initialPaths;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +45,11 @@ class SimadoApp extends StatelessWidget {
           final code? => Locale(code),
           null => null,
         },
-        home: EditorPage(settings: settings, initialPath: initialPath),
+        home: EditorPage(
+          settings: settings,
+          recent: recent,
+          initialPaths: initialPaths,
+        ),
       ),
     );
   }

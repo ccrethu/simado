@@ -1,8 +1,70 @@
+import 'dart:async';
+
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../theme/monospace.dart';
+import 'document.dart';
+
+/// The preview of [document], following its text a moment after the last
+/// key, so that typing is not held up by formatting the page.
+class LivePreview extends StatefulWidget {
+  const LivePreview({super.key, required this.document});
+
+  final Document document;
+
+  @override
+  State<LivePreview> createState() => _LivePreviewState();
+}
+
+class _LivePreviewState extends State<LivePreview> {
+  static const _delay = Duration(milliseconds: 200);
+
+  late String _text;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _follow(widget.document);
+  }
+
+  @override
+  void didUpdateWidget(LivePreview old) {
+    super.didUpdateWidget(old);
+    if (old.document != widget.document) {
+      old.document.text.removeListener(_changed);
+      _follow(widget.document);
+    }
+  }
+
+  void _follow(Document document) {
+    _timer?.cancel();
+    _text = document.text.text;
+    document.text.addListener(_changed);
+  }
+
+  void _changed() {
+    if (widget.document.text.text == _text) return;
+    _timer?.cancel();
+    _timer = Timer(_delay, () {
+      setState(() => _text = widget.document.text.text);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    widget.document.text.removeListener(_changed);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Preview(text: _text, folder: widget.document.folder);
+  }
+}
 
 /// The Markdown [text] as a formatted page.
 class Preview extends StatelessWidget {
