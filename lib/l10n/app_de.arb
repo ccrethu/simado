@@ -45,8 +45,5 @@
   "menuPreviousTab": "Vorheriger Tab",
   "tabClose": "{name} schließen",
   "errorGone": "{name} gibt es nicht mehr.",
-  "settingsTabs": "Tabs",
-  "tabsTop": "Oben",
-  "tabsBottom": "Unten",
   "tabChanged": "• {name}"
 }

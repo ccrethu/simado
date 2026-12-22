@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// A bar above or below the text and its preview: [child] fills it from
+/// The bar above the text and its preview: [child] fills it from
 /// the start, [trailing] (the menu button) sits at its end.
 class PaneBar extends StatelessWidget {
   const PaneBar({super.key, required this.child, this.trailing});

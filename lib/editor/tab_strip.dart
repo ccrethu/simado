@@ -9,19 +9,10 @@ import 'pane_bar.dart';
 /// lie in a [PaneBar]. A click shows a document, its cross closes it
 /// ([onClose] asks first).
 class TabStrip extends StatelessWidget {
-  const TabStrip({
-    super.key,
-    required this.documents,
-    required this.onClose,
-    required this.atBottom,
-  });
+  const TabStrip({super.key, required this.documents, required this.onClose});
 
   final OpenDocuments documents;
   final ValueChanged<Document> onClose;
-
-  /// Whether the strip lies below the text: the mark of the active tab is
-  /// then on its upper edge, towards the text.
-  final bool atBottom;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +28,6 @@ class TabStrip extends StatelessWidget {
                     key: ObjectKey(document),
                     document: document,
                     active: document == documents.active,
-                    atBottom: atBottom,
                     onTap: () => documents.activate(document),
                     onClose: () => onClose(document),
                   ),
@@ -61,14 +51,12 @@ class _Tab extends StatelessWidget {
     super.key,
     required this.document,
     required this.active,
-    required this.atBottom,
     required this.onTap,
     required this.onClose,
   });
 
   final Document document;
   final bool active;
-  final bool atBottom;
   final VoidCallback onTap;
   final VoidCallback onClose;
 
@@ -94,7 +82,7 @@ class _Tab extends StatelessWidget {
             padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
             decoration: BoxDecoration(
               color: active ? colors.surface : null,
-              border: atBottom ? Border(top: mark) : Border(bottom: mark),
+              border: Border(bottom: mark),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,

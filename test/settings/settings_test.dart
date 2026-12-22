@@ -29,14 +29,12 @@ void main() {
     settings.themeMode = ThemeMode.dark;
     settings.preset = presetById('nord');
     settings.language = 'de';
-    settings.tabsPosition = TabsPosition.bottom;
-    expect(notified, 4);
+    expect(notified, 3);
 
     final again = Settings(store);
     expect(again.themeMode, ThemeMode.dark);
     expect(again.preset.id, 'nord');
     expect(again.language, 'de');
-    expect(again.tabsPosition, TabsPosition.bottom);
 
     again.language = null;
     expect(Settings(store).language, isNull);
@@ -47,13 +45,11 @@ void main() {
       'themeMode': 'sepia',
       'theme': 'gone',
       'language': 'xx',
-      'tabsPosition': 'left',
     });
     final settings = Settings(await SharedPreferences.getInstance());
     expect(settings.themeMode, ThemeMode.system);
     expect(settings.preset, themePresets.first);
     expect(settings.language, isNull);
-    expect(settings.tabsPosition, TabsPosition.top);
   });
 
   test('theme ids are unique', () {

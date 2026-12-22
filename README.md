@@ -16,7 +16,7 @@ You write plain Markdown on the left and see the formatted page on the right.
 - A file's Windows line ends and byte order mark are kept as they were.
 - `simado notes.md plan.md` opens files from the command line.
 
-One bar holds the tabs, a switch between the three views and the menu button. Everything
+The bar above the text holds the tabs, a switch between the three views and the menu button. Everything
 is in that menu, and on the keyboard:
 
 | Keys           | Command           |
@@ -41,8 +41,6 @@ On a Mac the keys are with ⌘ in place of Ctrl, except the two for the tabs.
 - **Appearance:** light, dark, or as the system is set.
 - **Theme:** Simado, Solarized, Gruvbox, Nord, Catppuccin, GitHub, Tokyo Night, One and
   Rosé Pine, each with a light and a dark form.
-- **Tabs:** the bar with the tabs, the view switch and the menu button is above the text
-  or below it.
 - **Language:** English or German, or the system's language.
 
 A choice applies at once and is kept for the next start.

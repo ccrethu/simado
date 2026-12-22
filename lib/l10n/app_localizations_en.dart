@@ -170,15 +170,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get settingsTabs => 'Tabs';
-
-  @override
-  String get tabsTop => 'Top';
-
-  @override
-  String get tabsBottom => 'Bottom';
-
-  @override
   String tabChanged(String name) {
     return '• $name';
   }

@@ -307,23 +307,13 @@ class _EditorPageState extends State<EditorPage> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     return ListenableBuilder(
-      listenable: Listenable.merge([
-        _documents,
-        widget.recent,
-        widget.settings,
-      ]),
+      listenable: Listenable.merge([_documents, widget.recent]),
       builder: (context, _) {
         final commands = _commands(l);
-        final tabsAtBottom =
-            widget.settings.tabsPosition == TabsPosition.bottom;
         final active = _documents.active;
-        final tabs = TabStrip(
-          documents: _documents,
-          onClose: _close,
-          atBottom: tabsAtBottom,
-        );
+        final tabs = TabStrip(documents: _documents, onClose: _close);
         // The tabs, the switch between the views and the menu button
-        // share one bar, above the text or below it.
+        // share the bar above the text.
         final bar = PaneBar(
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
@@ -342,9 +332,9 @@ class _EditorPageState extends State<EditorPage> {
               focusNode: _pageFocus,
               child: Column(
                 children: [
-                  if (!tabsAtBottom) ...[bar, const Divider(height: 1)],
+                  bar,
+                  const Divider(height: 1),
                   Expanded(child: _panes()),
-                  if (tabsAtBottom) ...[const Divider(height: 1), bar],
                   const Divider(height: 1),
                   StatusBar(document: active),
                 ],

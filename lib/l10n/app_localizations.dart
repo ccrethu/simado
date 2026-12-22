@@ -365,24 +365,6 @@ abstract class AppLocalizations {
   /// **'{name} is not there any more.'**
   String errorGone(String name);
 
-  /// No description provided for @settingsTabs.
-  ///
-  /// In en, this message translates to:
-  /// **'Tabs'**
-  String get settingsTabs;
-
-  /// No description provided for @tabsTop.
-  ///
-  /// In en, this message translates to:
-  /// **'Top'**
-  String get tabsTop;
-
-  /// No description provided for @tabsBottom.
-  ///
-  /// In en, this message translates to:
-  /// **'Bottom'**
-  String get tabsBottom;
-
   /// A tab whose document has changes that are not saved.
   ///
   /// In en, this message translates to:

@@ -54,9 +54,6 @@
   "@tabClose": {"placeholders": {"name": {"type": "String"}}},
   "errorGone": "{name} is not there any more.",
   "@errorGone": {"placeholders": {"name": {"type": "String"}}},
-  "settingsTabs": "Tabs",
-  "tabsTop": "Top",
-  "tabsBottom": "Bottom",
   "tabChanged": "• {name}",
   "@tabChanged": {"description": "A tab whose document has changes that are not saved.", "placeholders": {"name": {"type": "String"}}}
 }

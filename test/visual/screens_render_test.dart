@@ -101,7 +101,7 @@ void main() {
     final recent = RecentFiles()
       ..add('/home/anna/garden/budget.md')
       ..add('/home/anna/garden/meeting-notes.md');
-    final settings = await _open(tester, recent: recent);
+    await _open(tester, recent: recent);
     await chooseFromMenu(tester, 'New');
     await typeText(tester, 'A second document.');
     await _shot(tester, 'window');
@@ -110,13 +110,6 @@ void main() {
     await tester.tap(find.text('Open recent'));
     await tester.pumpAndSettle();
     await _shot(tester, 'menu_recent');
-    await tester.tapAt(const Offset(10, 300));
-    await tester.pumpAndSettle();
-    settings.tabsPosition = TabsPosition.bottom;
-    await tester.pumpAndSettle();
-    await _shot(tester, 'window_tabs_bottom');
-    await openMenu(tester);
-    await _shot(tester, 'menu_tabs_bottom');
   });
 
   testWidgets('the settings, light and in German and dark', skip: !_render, (

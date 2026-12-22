@@ -6,11 +6,8 @@ import '../theme/themes.dart';
 /// The languages the app has texts for, with their own names.
 const languages = <String, String>{'en': 'English', 'de': 'Deutsch'};
 
-/// Where the tabs of the open files are: above or below the text.
-enum TabsPosition { top, bottom }
-
-/// What the user chose in the settings: light or dark, the theme, the
-/// language and where the tabs are. Each change is stored at once and kept for the next start.
+/// What the user chose in the settings: light or dark, the theme and the
+/// language. Each change is stored at once and kept for the next start.
 class Settings extends ChangeNotifier {
   /// Settings with [store] to keep them in; without one they last as long
   /// as the app runs.
@@ -21,9 +18,6 @@ class Settings extends ChangeNotifier {
         ThemeMode.values.asNameMap()[store.getString(_modeKey)] ??
         ThemeMode.system;
     _preset = presetById(store.getString(_themeKey));
-    _tabsPosition =
-        TabsPosition.values.asNameMap()[store.getString(_tabsKey)] ??
-        TabsPosition.top;
     final language = store.getString(_languageKey);
     _language = languages.containsKey(language) ? language : null;
   }
@@ -31,14 +25,12 @@ class Settings extends ChangeNotifier {
   static const _modeKey = 'themeMode';
   static const _themeKey = 'theme';
   static const _languageKey = 'language';
-  static const _tabsKey = 'tabsPosition';
 
   final SharedPreferences? _store;
 
   var _themeMode = ThemeMode.system;
   var _preset = themePresets.first;
   String? _language;
-  var _tabsPosition = TabsPosition.top;
 
   /// Light, dark, or as the system is set.
   ThemeMode get themeMode => _themeMode;
@@ -68,15 +60,6 @@ class Settings extends ChangeNotifier {
     } else {
       _store?.setString(_languageKey, value);
     }
-    notifyListeners();
-  }
-
-  /// Where the tabs of the open files are.
-  TabsPosition get tabsPosition => _tabsPosition;
-  set tabsPosition(TabsPosition value) {
-    if (value == _tabsPosition) return;
-    _tabsPosition = value;
-    _store?.setString(_tabsKey, value.name);
     notifyListeners();
   }
 }
