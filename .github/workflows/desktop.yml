@@ -1,0 +1,110 @@
+name: Desktop builds
+
+# Started by hand only (Actions → Desktop builds → Run workflow): Windows
+# and macOS runners use up the month's free allowance much faster than the
+# Linux checks, so nothing here runs on its own. It builds the release app
+# for the ticked systems and keeps each as a download for 14 days:
+#   simado-<version>-linux-x64.tar.gz
+#   simado-<version>-windows-x64.zip
+#   simado-<version>-macos.zip      (not signed)
+on:
+  workflow_dispatch:
+    inputs:
+      linux:
+        description: Linux
+        type: boolean
+        default: true
+      windows:
+        description: Windows
+        type: boolean
+        default: true
+      macos:
+        description: macOS (counts ten times against the allowance)
+        type: boolean
+        default: false
+
+jobs:
+  linux:
+    if: inputs.linux
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Linux build dependencies
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libgtk-3-dev
+      - run: flutter pub get
+      - run: flutter build linux --release
+      - name: Pack
+        run: |
+          v="$(sed -nE 's/^version: *([0-9.]+).*/\1/p' pubspec.yaml)"
+          name="simado-$v-linux-x64"
+          mkdir dist
+          cp -r build/linux/x64/release/bundle "dist/$name"
+          tar -C dist -czf "dist/$name.tar.gz" "$name"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simado-linux
+          path: dist/*.tar.gz
+          retention-days: 14
+          if-no-files-found: error
+
+  windows:
+    if: inputs.windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build windows --release
+      - name: Pack
+        run: |
+          v="$(sed -nE 's/^version: *([0-9.]+).*/\1/p' pubspec.yaml)"
+          # The Visual C++ runtime the app needs, for computers without it.
+          for dll in msvcp140.dll vcruntime140.dll vcruntime140_1.dll; do
+            cp "/c/Windows/System32/$dll" build/windows/x64/runner/Release/
+          done
+          mkdir dist
+          (cd build/windows/x64/runner/Release && 7z a -tzip "$GITHUB_WORKSPACE/dist/simado-$v-windows-x64.zip" .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simado-windows
+          path: dist/*.zip
+          retention-days: 14
+          if-no-files-found: error
+
+  macos:
+    if: inputs.macos
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build macos --release
+      - name: Pack
+        run: |
+          v="$(sed -nE 's/^version: *([0-9.]+).*/\1/p' pubspec.yaml)"
+          mkdir dist
+          # ditto keeps what a Mac app needs (links, attributes).
+          ditto -c -k --keepParent build/macos/Build/Products/Release/simado.app \
+            "dist/simado-$v-macos.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simado-macos
+          path: dist/*.zip
+          retention-days: 14
+          if-no-files-found: error
