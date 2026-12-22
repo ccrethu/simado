@@ -35,7 +35,9 @@ trap 'rm -rf "$work"' EXIT
 
 # The licences of everything the app is built from, as one text.
 python3 "$app/tool/licenses_text.py" \
-  "$bundle/data/flutter_assets/NOTICES.Z" "$work/Licenses.txt" "$version"
+  "$bundle/data/flutter_assets/NOTICES.Z" "$work/Licenses.txt" "$version" \
+  "DejaVu fonts=$app/assets/fonts/LICENSE" \
+  "PDFium=$bundle/../pdfium-src/LICENSE"
 
 # The files as they are installed, below the folder given.
 stage() {

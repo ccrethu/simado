@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-/// A part of the settings: its title, centred, above what is set there,
+/// A part of a dialog with things to set: its title, centred, above what is set there,
 /// which takes the full width. So all parts have the same edges.
-class SettingsSection extends StatelessWidget {
-  const SettingsSection({super.key, required this.title, required this.child});
+class FormSection extends StatelessWidget {
+  const FormSection({super.key, required this.title, required this.child});
 
   final String title;
   final Widget child;

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:simado/print/paper.dart';
 import 'package:simado/settings/settings.dart';
 import 'package:simado/settings/text_look.dart';
 import 'package:simado/theme/themes.dart';
@@ -112,6 +113,25 @@ void main() {
     expect(look.family.fontFamily, isNull);
     expect(look.copyWith(fontName: '  ').family.fontFamily, isNull);
     expect(look.copyWith(fontName: ' Inter ').family.fontFamily, 'Inter');
+  });
+
+  test('the paper and the foot of printed pages are kept', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = await SharedPreferences.getInstance();
+    final settings = Settings(store);
+    // No paper chosen yet: the one usual in the country is offered.
+    expect(settings.paper, isNull);
+    expect(settings.pageFooter, isTrue);
+    expect(Paper.usualIn(const Locale('en', 'US')), Paper.letter);
+    expect(Paper.usualIn(const Locale('de', 'DE')), Paper.a4);
+    expect(Paper.usualIn(const Locale('en')), Paper.a4);
+
+    settings
+      ..paper = Paper.letter
+      ..pageFooter = false;
+    final again = Settings(store);
+    expect(again.paper, Paper.letter);
+    expect(again.pageFooter, isFalse);
   });
 
   test('theme ids are unique', () {

@@ -28,15 +28,17 @@ jobs:
       - name: Analyze
         run: |
           (cd packages/simado_text && dart analyze --fatal-infos)
+          (cd packages/simado_pdf && dart analyze --fatal-infos)
           flutter analyze
       - name: No hard-coded UI strings
         run: python3 tool/check_l10n.py
-      - name: The text package must stay pure Dart
+      - name: The packages must stay pure Dart
         run: |
-          ! grep -rnE "import '(dart:io|package:flutter)" packages/simado_text/lib
+          ! grep -rnE "import '(dart:io|package:flutter)" packages/*/lib
       - name: Test
         run: |
           (cd packages/simado_text && dart test)
+          (cd packages/simado_pdf && dart test)
           flutter test
       - name: Build Linux
         run: flutter build linux --debug

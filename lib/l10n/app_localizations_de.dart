@@ -212,4 +212,61 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get settingsReset => 'Auf Standard zurücksetzen';
+
+  @override
+  String get menuPrint => 'Drucken…';
+
+  @override
+  String get menuExportPdf => 'Als PDF exportieren…';
+
+  @override
+  String get printTitle => 'Drucken';
+
+  @override
+  String get exportTitle => 'Als PDF exportieren';
+
+  @override
+  String get printContent => 'Inhalt';
+
+  @override
+  String get printText => 'Text';
+
+  @override
+  String get printPreview => 'Vorschau';
+
+  @override
+  String get printPaper => 'Papier';
+
+  @override
+  String get paperA4 => 'A4';
+
+  @override
+  String get paperLetter => 'Letter';
+
+  @override
+  String get printFooter => 'Dateiname und Seitenzahlen am Seitenende';
+
+  @override
+  String get printAction => 'Drucken';
+
+  @override
+  String get exportAction => 'Exportieren';
+
+  @override
+  String get fileTypePdf => 'PDF';
+
+  @override
+  String errorPdf(String reason) {
+    return 'Das PDF konnte nicht erstellt werden: $reason';
+  }
+
+  @override
+  String errorPrint(String reason) {
+    return 'Drucken nicht möglich: $reason';
+  }
+
+  @override
+  String printPage(int page, int count) {
+    return 'Seite $page von $count';
+  }
 }

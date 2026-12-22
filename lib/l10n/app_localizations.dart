@@ -448,6 +448,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reset to defaults'**
   String get settingsReset;
+
+  /// No description provided for @menuPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Print…'**
+  String get menuPrint;
+
+  /// No description provided for @menuExportPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Export as PDF…'**
+  String get menuExportPdf;
+
+  /// No description provided for @printTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Print'**
+  String get printTitle;
+
+  /// No description provided for @exportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export as PDF'**
+  String get exportTitle;
+
+  /// No description provided for @printContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Content'**
+  String get printContent;
+
+  /// No description provided for @printText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get printText;
+
+  /// No description provided for @printPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get printPreview;
+
+  /// No description provided for @printPaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper'**
+  String get printPaper;
+
+  /// No description provided for @paperA4.
+  ///
+  /// In en, this message translates to:
+  /// **'A4'**
+  String get paperA4;
+
+  /// No description provided for @paperLetter.
+  ///
+  /// In en, this message translates to:
+  /// **'Letter'**
+  String get paperLetter;
+
+  /// No description provided for @printFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'File name and page numbers at the foot'**
+  String get printFooter;
+
+  /// No description provided for @printAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Print'**
+  String get printAction;
+
+  /// No description provided for @exportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get exportAction;
+
+  /// No description provided for @fileTypePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get fileTypePdf;
+
+  /// No description provided for @errorPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not make the PDF: {reason}'**
+  String errorPdf(String reason);
+
+  /// No description provided for @errorPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not print: {reason}'**
+  String errorPrint(String reason);
+
+  /// No description provided for @printPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {count}'**
+  String printPage(int page, int count);
 }
 
 class _AppLocalizationsDelegate

@@ -56,6 +56,8 @@ void main() {
       'Open recent',
       'Save',
       'Save as…',
+      'Print…',
+      'Export as PDF…',
       'Close',
       'Text only',
       'Text and preview',

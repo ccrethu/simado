@@ -2,8 +2,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../texts/l10n_context.dart';
+import '../widgets/form_parts.dart';
 import 'settings.dart';
-import 'settings_parts.dart';
 import 'text_look.dart';
 
 /// How the texts are set: font, size and spacing of the editor and of
@@ -23,7 +23,7 @@ class TextSettings extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: 24,
       children: [
-        SettingsSection(
+        FormSection(
           title: l.settingsEditor,
           child: _LookFields(
             name: 'editor',
@@ -31,7 +31,7 @@ class TextSettings extends StatelessWidget {
             onChanged: (look) => settings.editorText = look,
           ),
         ),
-        SettingsSection(
+        FormSection(
           title: l.settingsPreview,
           child: _LookFields(
             name: 'preview',

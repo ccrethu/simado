@@ -8,6 +8,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../l10n/app_localizations.dart';
+import '../print/paper.dart';
+import '../print/print_dialog.dart';
+import '../print/print_job.dart';
+import '../print/print_out.dart';
 import '../settings/settings.dart';
 import '../settings/settings_dialog.dart';
 import '../texts/l10n_context.dart';
@@ -34,10 +38,14 @@ class EditorPage extends StatefulWidget {
     required this.settings,
     required this.recent,
     this.initialPaths = const [],
+    this.printPdf = systemPrint,
   });
 
   final Settings settings;
   final RecentFiles recent;
+
+  /// How a document gets to a printer.
+  final PrintPdf printPdf;
 
   /// Files to open at the start.
   final List<String> initialPaths;
@@ -137,6 +145,58 @@ class _EditorPageState extends State<EditorPage> {
       path = '$path.md';
     }
     return _write(document, path);
+  }
+
+  /// Prints the document shown, or makes a PDF file of it with [export],
+  /// after asking whether as text or as its formatted page.
+  Future<void> _print({required bool export}) async {
+    final l = context.l10n;
+    final settings = widget.settings;
+    final document = _documents.active;
+    final content = await showPrintDialog(
+      context,
+      export: export,
+      // What is on the screen is offered.
+      initial: _mode == ViewMode.edit
+          ? PrintContent.text
+          : PrintContent.preview,
+      settings: settings,
+    );
+    if (content == null || !mounted) return;
+    final name = document.name ?? l.untitled;
+    try {
+      final job = await PrintJob.prepare(
+        context,
+        text: document.text.text,
+        name: name,
+        folder: document.folder,
+        content: content,
+        settings: settings,
+      );
+      if (!export) return await widget.printPdf(name, job.pdf);
+
+      final location = await getSaveLocation(
+        acceptedTypeGroups: [
+          XTypeGroup(label: l.fileTypePdf, extensions: const ['pdf']),
+        ],
+        initialDirectory: document.folder,
+        suggestedName: '${p.basenameWithoutExtension(name)}.pdf',
+      );
+      if (location == null) return;
+      final path = p.extension(location.path).isEmpty
+          ? '${location.path}.pdf'
+          : location.path;
+      final paper =
+          settings.paper ??
+          Paper.usualIn(WidgetsBinding.instance.platformDispatcher.locale);
+      await File(path).writeAsBytes(await job.pdf(paper.format));
+    } on Exception catch (e) {
+      _report(
+        (l) => export
+            ? l.errorPdf(e is FileSystemException ? _reason(e) : '$e')
+            : l.errorPrint('$e'),
+      );
+    }
   }
 
   Future<bool> _write(Document document, String? path) async {
@@ -273,6 +333,18 @@ class _EditorPageState extends State<EditorPage> {
           icon: Icons.save_as_outlined,
           shortcut: commandKey(LogicalKeyboardKey.keyS, shift: true),
           run: () => _saveAs(active),
+        ),
+        Command(
+          label: l.menuPrint,
+          icon: Icons.print_outlined,
+          shortcut: commandKey(LogicalKeyboardKey.keyP),
+          run: () => _print(export: false),
+        ),
+        Command(
+          label: l.menuExportPdf,
+          icon: Icons.picture_as_pdf_outlined,
+          shortcut: commandKey(LogicalKeyboardKey.keyP, shift: true),
+          run: () => _print(export: true),
         ),
         Command(
           label: l.menuClose,

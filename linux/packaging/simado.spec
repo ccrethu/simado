@@ -23,7 +23,7 @@ Recommends:     xdg-utils
 # The libraries that come with the app are its own: not offered to other
 # packages, and not asked of the system.
 %global __provides_exclude_from ^/opt/simado/.*$
-%global __requires_exclude ^lib(flutter_linux_gtk|app|.*_plugin)\\.so.*$
+%global __requires_exclude ^lib(flutter_linux_gtk|app|pdfium_printing|.*_plugin)\\.so.*$
 
 %description
 Simado is a simple Markdown editor. The text and its formatted page stand

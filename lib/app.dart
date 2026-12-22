@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'editor/editor_page.dart';
 import 'editor/recent_files.dart';
 import 'l10n/app_localizations.dart';
+import 'print/print_out.dart';
 import 'settings/settings.dart';
 import 'texts/l10n_context.dart';
 import 'theme/themes.dart';
@@ -13,6 +14,7 @@ class SimadoApp extends StatelessWidget {
     required this.settings,
     required this.recent,
     this.initialPaths = const [],
+    this.printPdf = systemPrint,
   });
 
   /// What the user chose: the app follows its changes.
@@ -23,6 +25,9 @@ class SimadoApp extends StatelessWidget {
 
   /// Files to open at the start.
   final List<String> initialPaths;
+
+  /// How a document gets to a printer.
+  final PrintPdf printPdf;
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +54,7 @@ class SimadoApp extends StatelessWidget {
           settings: settings,
           recent: recent,
           initialPaths: initialPaths,
+          printPdf: printPdf,
         ),
       ),
     );

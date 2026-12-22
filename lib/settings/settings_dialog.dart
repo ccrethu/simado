@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../texts/l10n_context.dart';
 import '../theme/themes.dart';
+import '../widgets/form_parts.dart';
 import 'settings.dart';
-import 'settings_parts.dart';
 import 'text_settings.dart';
 import 'theme_tile.dart';
 
@@ -95,7 +95,7 @@ class _General extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: 24,
       children: [
-        SettingsSection(
+        FormSection(
           title: l.settingsAppearance,
           child: Choice<ThemeMode>(
             options: {
@@ -112,7 +112,7 @@ class _General extends StatelessWidget {
             onSelected: (mode) => settings.themeMode = mode,
           ),
         ),
-        SettingsSection(
+        FormSection(
           title: l.settingsTheme,
           child: _Grid(
             columns: 3,
@@ -128,7 +128,7 @@ class _General extends StatelessWidget {
             ],
           ),
         ),
-        SettingsSection(
+        FormSection(
           title: l.settingsLanguage,
           // The empty code stands for the system's language.
           child: Choice<String>(

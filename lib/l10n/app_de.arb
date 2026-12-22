@@ -58,5 +58,22 @@
   "textSize": "Größe",
   "textLineSpacing": "Zeilenabstand",
   "textBlockSpacing": "Absatzabstand",
-  "settingsReset": "Auf Standard zurücksetzen"
+  "settingsReset": "Auf Standard zurücksetzen",
+  "menuPrint": "Drucken…",
+  "menuExportPdf": "Als PDF exportieren…",
+  "printTitle": "Drucken",
+  "exportTitle": "Als PDF exportieren",
+  "printContent": "Inhalt",
+  "printText": "Text",
+  "printPreview": "Vorschau",
+  "printPaper": "Papier",
+  "paperA4": "A4",
+  "paperLetter": "Letter",
+  "printFooter": "Dateiname und Seitenzahlen am Seitenende",
+  "printAction": "Drucken",
+  "exportAction": "Exportieren",
+  "fileTypePdf": "PDF",
+  "errorPdf": "Das PDF konnte nicht erstellt werden: {reason}",
+  "errorPrint": "Drucken nicht möglich: {reason}",
+  "printPage": "Seite {page} von {count}"
 }

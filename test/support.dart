@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:simado/app.dart';
 import 'package:simado/editor/recent_files.dart';
+import 'package:simado/print/print_out.dart';
 import 'package:simado/settings/settings.dart';
 
 /// The app as a test starts it: with settings and recent files that are
@@ -10,10 +11,13 @@ SimadoApp testApp({
   Settings? settings,
   RecentFiles? recent,
   List<String> open = const [],
+  PrintPdf? printPdf,
 }) => SimadoApp(
   settings: settings ?? Settings(),
   recent: recent ?? RecentFiles(),
   initialPaths: open,
+  // No printer in a test: what would be printed is dropped.
+  printPdf: printPdf ?? (name, build) async {},
 );
 
 /// Starts the app with the files [open], which are read from disk.
@@ -22,10 +26,16 @@ Future<void> pumpAppWithFiles(
   List<String> open, {
   Settings? settings,
   RecentFiles? recent,
+  PrintPdf? printPdf,
 }) async {
   await tester.runAsync(() async {
     await tester.pumpWidget(
-      testApp(settings: settings, recent: recent, open: open),
+      testApp(
+        settings: settings,
+        recent: recent,
+        open: open,
+        printPdf: printPdf,
+      ),
     );
     await Future<void>.delayed(const Duration(milliseconds: 300));
   });
@@ -48,6 +58,9 @@ Future<void> openMenu(WidgetTester tester) async {
 /// Opens the menu and chooses the entry with [label].
 Future<void> chooseFromMenu(WidgetTester tester, String label) async {
   await openMenu(tester);
+  // A low window does not show all of the menu at once.
+  await tester.ensureVisible(find.text(label));
+  await tester.pumpAndSettle();
   await tester.tap(find.text(label));
   await tester.pumpAndSettle();
 }

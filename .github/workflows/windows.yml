@@ -42,7 +42,9 @@ jobs:
           mkdir -p build/installer
           python tool/licenses_text.py \
             build/windows/x64/runner/Release/data/flutter_assets/NOTICES.Z \
-            build/installer/Licenses.txt "${{ steps.version.outputs.version }}"
+            build/installer/Licenses.txt "${{ steps.version.outputs.version }}" \
+            "DejaVu fonts=assets/fonts/LICENSE" \
+            "PDFium=$(find build/windows -path '*pdfium*' -name LICENSE | head -1)"
           # The Visual C++ runtime the app needs, for computers without it.
           for dll in msvcp140.dll vcruntime140.dll vcruntime140_1.dll; do
             cp "/c/Windows/System32/$dll" build/windows/x64/runner/Release/

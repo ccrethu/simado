@@ -17,6 +17,10 @@ You write plain Markdown on the left and see the formatted page on the right.
   off, and as a block of their own between two lines of `$$`. A price like $5 stays a
   price; `\$` is a plain dollar sign. A formula with a mistake is shown as its source
   in red.
+- Printing and PDF files: "Print…" opens the system's print dialog, "Export as PDF…" writes
+  a file. Both ask first what to put on paper: the text as it is written, or the formatted
+  page (what the window shows is offered). The pages can have the file's name and their
+  number at the foot.
 - It asks before changes are lost: when a tab or the window is closed.
 - A file's Windows line ends and byte order mark are kept as they were.
 - `simado notes.md plan.md` opens files from the command line.
@@ -30,6 +34,8 @@ is in that menu, and on the keyboard:
 | Ctrl+O         | Open              |
 | Ctrl+S         | Save              |
 | Ctrl+Shift+S   | Save as           |
+| Ctrl+P         | Print             |
+| Ctrl+Shift+P   | Export as PDF     |
 | Ctrl+W         | Close             |
 | Ctrl+1         | Text only         |
 | Ctrl+2         | Text and preview  |
@@ -53,6 +59,23 @@ On a Mac the keys are with ⌘ in place of Ctrl, except the two for the tabs.
   fixed width. A font name the system does not know leaves the text in the app's font.
 
 A choice applies at once and is kept for the next start.
+
+### On paper
+
+Printed pages and PDF files follow the settings for the text: the editor's for the text as
+it is written, the preview's for the formatted page. Sizes are a point for every pixel of
+the screen's (16 on the screen is 12 pt on paper); the margins are 2 cm.
+
+- **Fonts:** a PDF file needs the font's file, and the fonts of the system cannot be had.
+  Simado brings DejaVu Sans, DejaVu Serif and DejaVu Sans Mono (`assets/fonts/`) for the
+  three kinds. A font chosen by its name is replaced by the sans (preview) or mono (editor)
+  one on paper.
+- **Formulas** are put in as pictures (about 380 dots per inch), so their signs cannot be
+  selected in the PDF file. All other text can.
+- **Pictures** that are files beside the document are printed; pictures of the web are not
+  fetched, their describing text stands in for them.
+- **Links** to web and mail addresses can be clicked in the PDF file.
+- A table with a cell that could be higher than a page is printed cell below cell.
 
 ## Build
 
@@ -90,6 +113,7 @@ dart format --output=none --set-exit-if-changed lib test packages
 flutter analyze
 python3 tool/check_l10n.py      # no text of the window outside the translations
 (cd packages/simado_text && dart test)
+(cd packages/simado_pdf && dart test)
 flutter test
 ```
 
@@ -107,8 +131,11 @@ flutter test test/visual/screens_render_test.dart --dart-define=RENDER_SCREENS=t
 | `packages/simado_text/`  | Pure Dart: a text file's line ends and byte order mark; counting words, line and column; Markdown cut into its blocks; the rules for formulas |
 | `lib/main.dart`, `lib/app.dart` | Start, and the app with its theme and language            |
 | `lib/editor/`            | The window: open documents, the bar (tabs, view switch, menu), commands, recent files, text field, preview (with formulas) and their scrolling together, status line |
+| `packages/simado_pdf/`   | Pure Dart: a text as a PDF file, as it is written or as the formatted page of its Markdown |
+| `lib/print/`             | Printing and PDF files: the dialog, the fonts, formulas as pictures, the print job |
 | `lib/settings/`          | What the user chose, where it is kept, and the settings window   |
 | `lib/theme/`             | The themes and the fonts                                         |
+| `lib/widgets/`           | Widgets several topics use: the parts of a dialog with things to set |
 | `lib/texts/`             | `context.l10n`, the way to the translated texts                  |
 | `lib/l10n/`              | The texts (`app_en.arb`, `app_de.arb`) and the code made from them |
 
@@ -119,6 +146,6 @@ How the code is kept:
 - Screen files show things; what can be worked out without a screen is in a file of its
   own, and in `packages/` when it needs no Flutter at all. Each package has its own tests.
 - App code is grouped by topic, not by kind. A widget that several topics use goes to
-  `lib/widgets/` (none yet).
+  `lib/widgets/`.
 - Every text of the window comes from the translations; a new text is added to both
   `.arb` files.

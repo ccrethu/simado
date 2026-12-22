@@ -119,6 +119,24 @@ void main() {
     await _shot(tester, 'menu_recent');
   });
 
+  testWidgets('the dialogs for printing and for a PDF file', skip: !_render, (
+    tester,
+  ) async {
+    final settings = await _open(tester);
+    await chooseFromMenu(tester, 'Print…');
+    await _shot(tester, 'print');
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    settings.language = 'de';
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Menü'));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'menu_de');
+    await tester.tap(find.text('Als PDF exportieren…'));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'export_de');
+  });
+
   testWidgets('the settings, light and in German and dark', skip: !_render, (
     tester,
   ) async {

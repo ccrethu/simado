@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../print/paper.dart';
 import '../theme/themes.dart';
 import 'text_look.dart';
 
@@ -23,6 +24,8 @@ class Settings extends ChangeNotifier {
     _language = languages.containsKey(language) ? language : null;
     _editorText = _readLook(store, _editorKey, TextLook.editor);
     _previewText = _readLook(store, _previewKey, TextLook.preview);
+    _paper = Paper.values.asNameMap()[store.getString(_paperKey)];
+    _pageFooter = store.getBool(_footerKey) ?? true;
   }
 
   static const _modeKey = 'themeMode';
@@ -30,6 +33,8 @@ class Settings extends ChangeNotifier {
   static const _languageKey = 'language';
   static const _editorKey = 'editor';
   static const _previewKey = 'preview';
+  static const _paperKey = 'paper';
+  static const _footerKey = 'pageFooter';
 
   final SharedPreferences? _store;
 
@@ -38,6 +43,8 @@ class Settings extends ChangeNotifier {
   String? _language;
   var _editorText = TextLook.editor;
   var _previewText = TextLook.preview;
+  Paper? _paper;
+  var _pageFooter = true;
 
   /// Light, dark, or as the system is set.
   ThemeMode get themeMode => _themeMode;
@@ -85,6 +92,30 @@ class Settings extends ChangeNotifier {
     if (value == _previewText) return;
     _previewText = value;
     _writeLook(_previewKey, value);
+    notifyListeners();
+  }
+
+  /// The paper of a PDF file, or null as long as none was chosen: then
+  /// it is the one usual where the user lives.
+  Paper? get paper => _paper;
+  set paper(Paper? value) {
+    if (value == _paper) return;
+    _paper = value;
+    if (value == null) {
+      _store?.remove(_paperKey);
+    } else {
+      _store?.setString(_paperKey, value.name);
+    }
+    notifyListeners();
+  }
+
+  /// Whether printed pages have the file's name and their number at
+  /// the foot.
+  bool get pageFooter => _pageFooter;
+  set pageFooter(bool value) {
+    if (value == _pageFooter) return;
+    _pageFooter = value;
+    _store?.setBool(_footerKey, value);
     notifyListeners();
   }
 
