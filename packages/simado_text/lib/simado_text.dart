@@ -5,5 +5,6 @@ library;
 
 export 'src/anchors.dart';
 export 'src/markdown_blocks.dart';
+export 'src/math_syntax.dart';
 export 'src/text_file.dart';
 export 'src/text_stats.dart';

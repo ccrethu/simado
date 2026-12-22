@@ -30,11 +30,17 @@ class MarkdownBlocks {
   const MarkdownBlocks(this.blocks, this.definitions, this.lineCount);
 
   /// Cuts [source] the way the Markdown parser itself sees it (GitHub
-  /// flavour): what belongs together there is one block here.
-  factory MarkdownBlocks.split(String source) {
+  /// flavour): what belongs together there is one block here. Further
+  /// kinds of blocks the text is shown with (formulas) are given as
+  /// [blockSyntaxes], so that they are cut the same way.
+  factory MarkdownBlocks.split(
+    String source, {
+    Iterable<md.BlockSyntax> blockSyntaxes = const [],
+  }) {
     final texts = source.split('\n');
     final lines = [for (final text in texts) md.Line(text)];
     final document = md.Document(
+      blockSyntaxes: blockSyntaxes,
       extensionSet: md.ExtensionSet.gitHubFlavored,
       encodeHtml: false,
     );
