@@ -55,7 +55,7 @@
   "tabCloseAll": "Close all",
   "tabCloseRight": "Close to the right",
   "tabCloseLeft": "Close to the left",
-  "tabCloseUnsaved": "Close unsaved",
+  "tabCloseSaved": "Close saved",
   "errorGone": "{name} is not there any more.",
   "@errorGone": {"placeholders": {"name": {"type": "String"}}},
   "tabChanged": "• {name}",

@@ -377,11 +377,11 @@ abstract class AppLocalizations {
   /// **'Close to the left'**
   String get tabCloseLeft;
 
-  /// No description provided for @tabCloseUnsaved.
+  /// No description provided for @tabCloseSaved.
   ///
   /// In en, this message translates to:
-  /// **'Close unsaved'**
-  String get tabCloseUnsaved;
+  /// **'Close saved'**
+  String get tabCloseSaved;
 
   /// No description provided for @errorGone.
   ///

@@ -174,7 +174,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabCloseLeft => 'Close to the left';
 
   @override
-  String get tabCloseUnsaved => 'Close unsaved';
+  String get tabCloseSaved => 'Close saved';
 
   @override
   String errorGone(String name) {

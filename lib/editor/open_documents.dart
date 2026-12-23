@@ -36,6 +36,10 @@ class OpenDocuments extends ChangeNotifier {
   List<Document> rightOf(Document document) =>
       _documents.sublist(_documents.indexOf(document) + 1);
 
+  /// The documents without changes: nothing is lost when they close.
+  List<Document> get saved =>
+      _documents.where((document) => !document.modified).toList();
+
   void activate(Document document) {
     final index = _documents.indexOf(document);
     if (index < 0 || index == _activeIndex) return;

@@ -21,8 +21,8 @@ You write plain Markdown on the left and see the formatted page on the right.
   a file. Both ask first what to put on paper: the text as it is written, or the formatted
   page (what the window shows is offered). The pages can have the file's name and their
   number at the foot.
-- A right click on a tab closes it, all tabs, those to its right or left, or those with
-  unsaved changes.
+- A right click on a tab closes it, all tabs, those to its right or left, or all that are
+  saved.
 - It asks before changes are lost: when a tab or the window is closed.
 - A file's Windows line ends and byte order mark are kept as they were.
 - `simado notes.md plan.md` opens files from the command line.

@@ -174,7 +174,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get tabCloseLeft => 'Links davon schließen';
 
   @override
-  String get tabCloseUnsaved => 'Ungespeicherte schließen';
+  String get tabCloseSaved => 'Gespeicherte schließen';
 
   @override
   String errorGone(String name) {

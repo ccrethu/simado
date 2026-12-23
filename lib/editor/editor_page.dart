@@ -253,7 +253,7 @@ class _EditorPageState extends State<EditorPage> {
     final l = context.l10n;
     final left = _documents.leftOf(document);
     final right = _documents.rightOf(document);
-    final modified = _documents.modified;
+    final saved = _documents.saved;
     return [
       [
         Command(label: l.close, run: () => _close(document)),
@@ -273,9 +273,9 @@ class _EditorPageState extends State<EditorPage> {
       ],
       [
         Command(
-          label: l.tabCloseUnsaved,
-          enabled: modified.isNotEmpty,
-          run: () => _closeEach(modified),
+          label: l.tabCloseSaved,
+          enabled: saved.isNotEmpty,
+          run: () => _closeEach(saved),
         ),
       ],
     ];

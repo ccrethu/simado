@@ -230,7 +230,7 @@ void main() {
           tester.widget(find.widgetWithText(MenuItemButton, label));
       expect(entry('Close to the left').onPressed, isNull);
       expect(entry('Close to the right').onPressed, isNotNull);
-      expect(entry('Close unsaved').onPressed, isNull);
+      expect(entry('Close saved').onPressed, isNotNull);
     });
 
     testWidgets('closes all and leaves an empty document', (tester) async {
@@ -259,19 +259,26 @@ void main() {
       expect(tab('c.md'), findsOneWidget);
     });
 
-    testWidgets('closes only the tabs with changes', (tester) async {
+    testWidgets('closes the saved tabs and keeps those with changes', (
+      tester,
+    ) async {
       await openThree(tester);
       await tester.tap(tab('a.md'));
       await tester.pumpAndSettle();
       await typeText(tester, 'A changed');
 
-      await choose(tester, 'c.md', 'Close unsaved');
-      await tester.tap(find.text('Discard'));
+      await choose(tester, 'c.md', 'Close saved');
+      expect(find.text('Save the changes?'), findsNothing);
+      expect(tab('• a.md'), findsOneWidget);
+      expect(tab('b.md'), findsNothing);
+      expect(tab('c.md'), findsNothing);
+
+      await tester.tap(tab('• a.md'), buttons: kSecondaryMouseButton);
       await tester.pumpAndSettle();
-      expect(tab('• a.md'), findsNothing);
-      expect(tab('a.md'), findsNothing);
-      expect(tab('b.md'), findsOneWidget);
-      expect(tab('c.md'), findsOneWidget);
+      final entry = tester.widget<MenuItemButton>(
+        find.widgetWithText(MenuItemButton, 'Close saved'),
+      );
+      expect(entry.onPressed, isNull);
     });
   });
 

@@ -47,7 +47,7 @@
   "tabCloseAll": "Alle schließen",
   "tabCloseRight": "Rechts davon schließen",
   "tabCloseLeft": "Links davon schließen",
-  "tabCloseUnsaved": "Ungespeicherte schließen",
+  "tabCloseSaved": "Gespeicherte schließen",
   "errorGone": "{name} gibt es nicht mehr.",
   "tabChanged": "• {name}",
   "settingsGeneral": "Allgemein",
