@@ -30,6 +30,7 @@ if ($app.MainWindowHandle -eq 0) {
   $app.Kill()
   throw 'The app showed no window within 30 seconds.'
 }
+$handle = $app.MainWindowHandle
 # Time for the first frame and the plugins.
 Start-Sleep -Seconds 5
 
@@ -44,12 +45,20 @@ if ($Quit) {
 } else {
   $null = $app.CloseMainWindow()
 }
-if (!$app.WaitForExit(30000)) {
+$ended = $app.WaitForExit(30000)
+if ($ended) {
+  $code = $app.ExitCode
+  Write-Host ('Exit code: {0} (0x{0:X8})' -f $code)
+} else {
+  # Still there. With its window gone it hangs while shutting down; with
+  # the window still open it never got the message or the key.
+  $window = Add-Type -PassThru -Name Window -Namespace SimadoCheck -MemberDefinition `
+    '[DllImport("user32.dll")] public static extern bool IsWindow(IntPtr window);'
+  $open = $window::IsWindow($handle)
+  $app.Refresh()
+  Write-Host "Not ended after 30 seconds. Window still open: $open. Responding: $($app.Responding)."
   $app.Kill()
-  throw 'The app did not end within 30 seconds after it was told to.'
 }
-$code = $app.ExitCode
-Write-Host ('Exit code: {0} (0x{0:X8})' -f $code)
 
 # Crash reports reach the log a moment after the process is gone.
 Start-Sleep -Seconds 10
@@ -63,5 +72,6 @@ foreach ($report in $reports) {
   Write-Host $report.Message
 }
 
+if (!$ended) { throw 'The app did not end within 30 seconds after it was told to.' }
 if ($code -ne 0 -or $reports) { throw 'The app did not end cleanly.' }
 Write-Host 'The app ended cleanly.'
