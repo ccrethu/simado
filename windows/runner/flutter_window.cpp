@@ -7,7 +7,15 @@
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
 
-FlutterWindow::~FlutterWindow() {}
+FlutterWindow::~FlutterWindow() {
+  // "Quit" in the menu ends the message loop without destroying the window,
+  // so OnDestroy has not run and the controller is still here. Left to the
+  // member's own destructor, the pointer would stay set while the engine
+  // shuts down, and a window message arriving then would be handed to the
+  // half-destroyed controller: a crash on exit. Assigning nullptr clears
+  // the pointer first and destroys the controller after.
+  flutter_controller_ = nullptr;
+}
 
 bool FlutterWindow::OnCreate() {
   if (!Win32Window::OnCreate()) {
