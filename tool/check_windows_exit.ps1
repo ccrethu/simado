@@ -18,6 +18,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $user32 = Add-Type -PassThru -Name User32 -Namespace SimadoCheck -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr window);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, int[] rect);
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
@@ -68,7 +70,15 @@ if ($Quit) {
   $user32::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
   $user32::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
   Start-Sleep -Seconds 1
-  (New-Object -ComObject WScript.Shell).SendKeys('^q')
+  $null = $user32::SetForegroundWindow($handle)
+  Start-Sleep -Seconds 1
+  Write-Host "The window is in front: $($user32::GetForegroundWindow() -eq $handle)."
+  $keys = New-Object -ComObject WScript.Shell
+  # A new tab first: if the app then stays, its picture shows by the
+  # second tab whether keys reached it at all.
+  $keys.SendKeys('^n')
+  Start-Sleep -Seconds 2
+  $keys.SendKeys('^q')
 } else {
   $null = $app.CloseMainWindow()
 }
