@@ -1,12 +1,16 @@
-# Starts the built app, closes its window the way the "x" does and checks
-# that it ends cleanly: exit code 0 and no crash report in Windows' event
-# log. The "Windows build" workflow runs it on the fresh build:
+# Starts the built app, ends it and checks that it ended cleanly: exit
+# code 0 and no crash report in Windows' event log. It ends it the way the
+# "x" of the window does, or with -Quit the way "Quit" in the menu does
+# (by its key, Ctrl+Q): the two take different ways through the engine.
+# The "Windows build" workflow runs it on the fresh build:
 #
 #   pwsh tool\check_windows_exit.ps1 build\windows\x64\runner\Release\simado.exe
 param(
   [Parameter(Mandatory)] [string] $Exe,
   # Files to open at the start; none for the empty window.
-  [string[]] $Files = @()
+  [string[]] $Files = @(),
+  # End it with "Quit" (Ctrl+Q), not by closing the window.
+  [switch] $Quit
 )
 
 $ErrorActionPreference = 'Stop'
@@ -29,10 +33,20 @@ if ($app.MainWindowHandle -eq 0) {
 # Time for the first frame and the plugins.
 Start-Sleep -Seconds 5
 
-$null = $app.CloseMainWindow()
+if ($Quit) {
+  $shell = New-Object -ComObject WScript.Shell
+  if (!$shell.AppActivate($app.Id)) {
+    $app.Kill()
+    throw 'The window could not be brought to the front for Ctrl+Q.'
+  }
+  Start-Sleep -Seconds 1
+  $shell.SendKeys('^q')
+} else {
+  $null = $app.CloseMainWindow()
+}
 if (!$app.WaitForExit(30000)) {
   $app.Kill()
-  throw 'The app did not end within 30 seconds after its window was closed.'
+  throw 'The app did not end within 30 seconds after it was told to.'
 }
 $code = $app.ExitCode
 Write-Host ('Exit code: {0} (0x{0:X8})' -f $code)
