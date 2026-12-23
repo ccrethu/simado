@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -184,6 +185,94 @@ void main() {
     expect(tab('b.md'), findsNothing);
     expect(find.text(a), findsOneWidget);
     expect(inPreview('From A'), findsOneWidget);
+  });
+
+  group('the menu of a tab', () {
+    Future<void> choose(WidgetTester tester, String name, String entry) async {
+      await tester.tap(tab(name), buttons: kSecondaryMouseButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(entry));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> openThree(WidgetTester tester) => pumpAppWithFiles(tester, [
+      file('a.md', 'A'),
+      file('b.md', 'B'),
+      file('c.md', 'C'),
+    ]);
+
+    testWidgets('closes the tab it was opened on, not the one shown', (
+      tester,
+    ) async {
+      await openThree(tester);
+      await choose(tester, 'a.md', 'Close');
+      expect(tab('a.md'), findsNothing);
+      expect(tab('b.md'), findsOneWidget);
+      expect(inPreview('C'), findsOneWidget);
+    });
+
+    testWidgets('closes the tabs to the right or to the left', (tester) async {
+      await openThree(tester);
+      await choose(tester, 'b.md', 'Close to the right');
+      expect(tab('c.md'), findsNothing);
+      expect(tab('a.md'), findsOneWidget);
+      await choose(tester, 'b.md', 'Close to the left');
+      expect(tab('a.md'), findsNothing);
+      expect(tab('b.md'), findsOneWidget);
+      expect(inPreview('B'), findsOneWidget);
+    });
+
+    testWidgets('offers no side where there is no tab', (tester) async {
+      await openThree(tester);
+      await tester.tap(tab('a.md'), buttons: kSecondaryMouseButton);
+      await tester.pumpAndSettle();
+      MenuItemButton entry(String label) =>
+          tester.widget(find.widgetWithText(MenuItemButton, label));
+      expect(entry('Close to the left').onPressed, isNull);
+      expect(entry('Close to the right').onPressed, isNotNull);
+      expect(entry('Close unsaved').onPressed, isNull);
+    });
+
+    testWidgets('closes all and leaves an empty document', (tester) async {
+      await openThree(tester);
+      await choose(tester, 'b.md', 'Close all');
+      expect(tab('a.md'), findsNothing);
+      expect(tab('b.md'), findsNothing);
+      expect(tab('c.md'), findsNothing);
+      expect(tab('Untitled'), findsOneWidget);
+    });
+
+    testWidgets('asks about changes, and "Cancel" keeps the rest', (
+      tester,
+    ) async {
+      await openThree(tester);
+      await tester.tap(tab('b.md'));
+      await tester.pumpAndSettle();
+      await typeText(tester, 'B changed');
+
+      await choose(tester, 'a.md', 'Close all');
+      expect(find.text('Save the changes?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(tab('a.md'), findsNothing);
+      expect(tab('• b.md'), findsOneWidget);
+      expect(tab('c.md'), findsOneWidget);
+    });
+
+    testWidgets('closes only the tabs with changes', (tester) async {
+      await openThree(tester);
+      await tester.tap(tab('a.md'));
+      await tester.pumpAndSettle();
+      await typeText(tester, 'A changed');
+
+      await choose(tester, 'c.md', 'Close unsaved');
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      expect(tab('• a.md'), findsNothing);
+      expect(tab('a.md'), findsNothing);
+      expect(tab('b.md'), findsOneWidget);
+      expect(tab('c.md'), findsOneWidget);
+    });
   });
 
   testWidgets('recent files are in the menu, open again and can be cleared', (

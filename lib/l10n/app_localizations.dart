@@ -359,6 +359,30 @@ abstract class AppLocalizations {
   /// **'Close {name}'**
   String tabClose(String name);
 
+  /// No description provided for @tabCloseAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Close all'**
+  String get tabCloseAll;
+
+  /// No description provided for @tabCloseRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Close to the right'**
+  String get tabCloseRight;
+
+  /// No description provided for @tabCloseLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Close to the left'**
+  String get tabCloseLeft;
+
+  /// No description provided for @tabCloseUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Close unsaved'**
+  String get tabCloseUnsaved;
+
   /// No description provided for @errorGone.
   ///
   /// In en, this message translates to:

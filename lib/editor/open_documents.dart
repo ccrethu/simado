@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
@@ -23,8 +25,16 @@ class OpenDocuments extends ChangeNotifier {
   int get activeIndex => _activeIndex;
 
   /// The documents with changes that are not saved.
-  Iterable<Document> get modified =>
+  List<Document> get modified =>
       _documents.where((document) => document.modified).toList();
+
+  /// The documents before [document] in the row of tabs.
+  List<Document> leftOf(Document document) =>
+      _documents.sublist(0, max(0, _documents.indexOf(document)));
+
+  /// The documents after [document] in the row of tabs.
+  List<Document> rightOf(Document document) =>
+      _documents.sublist(_documents.indexOf(document) + 1);
 
   void activate(Document document) {
     final index = _documents.indexOf(document);

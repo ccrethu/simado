@@ -238,6 +238,49 @@ class _EditorPageState extends State<EditorPage> {
     if (await _mayDiscard(document)) _documents.close(document);
   }
 
+  /// Closes [documents] one after the other, asking about each that has
+  /// changes; one "Cancel" keeps it and those after it.
+  Future<void> _closeEach(List<Document> documents) async {
+    for (final document in documents) {
+      if (!mounted || !_documents.all.contains(document)) continue;
+      if (!await _mayDiscard(document)) return;
+      _documents.close(document);
+    }
+  }
+
+  /// What the menu of the tab of [document] offers.
+  List<List<Command>> _tabCommands(Document document) {
+    final l = context.l10n;
+    final left = _documents.leftOf(document);
+    final right = _documents.rightOf(document);
+    final modified = _documents.modified;
+    return [
+      [
+        Command(label: l.close, run: () => _close(document)),
+        Command(label: l.tabCloseAll, run: () => _closeEach(_documents.all)),
+      ],
+      [
+        Command(
+          label: l.tabCloseRight,
+          enabled: right.isNotEmpty,
+          run: () => _closeEach(right),
+        ),
+        Command(
+          label: l.tabCloseLeft,
+          enabled: left.isNotEmpty,
+          run: () => _closeEach(left),
+        ),
+      ],
+      [
+        Command(
+          label: l.tabCloseUnsaved,
+          enabled: modified.isNotEmpty,
+          run: () => _closeEach(modified),
+        ),
+      ],
+    ];
+  }
+
   /// Asks about every document with changes; one "Cancel" keeps the app.
   Future<AppExitResponse> _exitRequested() async {
     for (final document in _documents.modified) {
@@ -388,7 +431,11 @@ class _EditorPageState extends State<EditorPage> {
       builder: (context, _) {
         final commands = _commands(l);
         final active = _documents.active;
-        final tabs = TabStrip(documents: _documents, onClose: _close);
+        final tabs = TabStrip(
+          documents: _documents,
+          onClose: _close,
+          menuOf: _tabCommands,
+        );
         // The tabs, the switch between the views and the menu button
         // share the bar above the text.
         final bar = PaneBar(

@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' show ImageByteFormat;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
@@ -117,6 +118,18 @@ void main() {
     await tester.tap(find.text('Open recent'));
     await tester.pumpAndSettle();
     await _shot(tester, 'menu_recent');
+  });
+
+  testWidgets('the menu of a tab', skip: !_render, (tester) async {
+    await _open(tester);
+    await chooseFromMenu(tester, 'New');
+    await typeText(tester, 'A second document.');
+    await tester.tap(
+      find.text('• Untitled').last,
+      buttons: kSecondaryMouseButton,
+    );
+    await tester.pumpAndSettle();
+    await _shot(tester, 'tab_menu');
   });
 
   testWidgets('the dialogs for printing and for a PDF file', skip: !_render, (

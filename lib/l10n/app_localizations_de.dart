@@ -165,6 +165,18 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get tabCloseAll => 'Alle schließen';
+
+  @override
+  String get tabCloseRight => 'Rechts davon schließen';
+
+  @override
+  String get tabCloseLeft => 'Links davon schließen';
+
+  @override
+  String get tabCloseUnsaved => 'Ungespeicherte schließen';
+
+  @override
   String errorGone(String name) {
     return '$name gibt es nicht mehr.';
   }

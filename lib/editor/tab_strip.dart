@@ -1,18 +1,27 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../texts/l10n_context.dart';
+import 'commands.dart';
 import 'document.dart';
+import 'editor_menu.dart';
 import 'open_documents.dart';
 import 'pane_bar.dart';
 
 /// The open documents as tabs in a row, with a button for a new one, to
 /// lie in a [PaneBar]. A click shows a document, its cross closes it
-/// ([onClose] asks first).
+/// ([onClose] asks first), and the other mouse button opens a menu of the
+/// commands that [menuOf] gives for it.
 class TabStrip extends StatelessWidget {
-  const TabStrip({super.key, required this.documents, required this.onClose});
+  const TabStrip({
+    super.key,
+    required this.documents,
+    required this.onClose,
+    required this.menuOf,
+  });
 
   final OpenDocuments documents;
   final ValueChanged<Document> onClose;
+  final List<List<Command>> Function(Document document) menuOf;
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +39,7 @@ class TabStrip extends StatelessWidget {
                     active: document == documents.active,
                     onTap: () => documents.activate(document),
                     onClose: () => onClose(document),
+                    menu: () => menuOf(document),
                   ),
               ],
             ),
@@ -53,12 +63,14 @@ class _Tab extends StatelessWidget {
     required this.active,
     required this.onTap,
     required this.onClose,
+    required this.menu,
   });
 
   final Document document;
   final bool active;
   final VoidCallback onTap;
   final VoidCallback onClose;
+  final List<List<Command>> Function() menu;
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +82,21 @@ class _Tab extends StatelessWidget {
       color: active ? colors.primary : Colors.transparent,
       width: 2,
     );
+    return MenuAnchor(
+      menuChildren: commandEntries(context, menu()),
+      builder: (context, controller, child) => GestureDetector(
+        onSecondaryTapUp: (details) =>
+            controller.open(position: details.localPosition),
+        child: child,
+      ),
+      child: _tab(context, name, mark),
+    );
+  }
+
+  Widget _tab(BuildContext context, String name, BorderSide mark) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return Semantics(
       selected: active,
       child: Tooltip(
