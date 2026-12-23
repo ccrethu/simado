@@ -1,8 +1,12 @@
-Simado 0.2.0 for Windows (64-bit) and Linux: a simple Markdown editor with the text and its formatted page side by side.
+Simado 0.2.1 for Windows (64-bit) and Linux: a simple Markdown editor with the text and its formatted page side by side.
 
-**Install on Windows:** download `simado-0.2.0-setup.exe` and run it. The installer is not signed, so Windows may warn about an unknown publisher: "More info" → "Run anyway". No administrator rights are needed. The licences of everything the app is built from are shown before installing and are installed as `Licenses.txt`.
+**Install on Windows:** download `simado-0.2.1-setup.exe` and run it. The installer is not signed, so Windows may warn about an unknown publisher: "More info" → "Run anyway". No administrator rights are needed. The licences of everything the app is built from are shown before installing and are installed as `Licenses.txt`.
 
-**Install on Linux** (64-bit Intel/AMD, with GTK 3; built on Rocky Linux 9, so glibc 2.34 or newer): `simado-0.2.0-1.x86_64.rpm` for Rocky Linux, AlmaLinux, RHEL 9 or newer and Fedora (`sudo dnf install ./simado-*.rpm`); `simado_0.2.0_amd64.deb` for Debian 12, Ubuntu 22.04 or newer (`sudo apt install ./simado_*.deb`); `Simado-0.2.0-x86_64.AppImage` to make executable and start; `simado-0.2.0-linux-x64.tar.gz` to unpack and start.
+**Install on Linux** (64-bit Intel/AMD, with GTK 3; built on Rocky Linux 9, so glibc 2.34 or newer): `simado-0.2.1-1.x86_64.rpm` for Rocky Linux, AlmaLinux, RHEL 9 or newer and Fedora (`sudo dnf install ./simado-*.rpm`); `simado_0.2.1_amd64.deb` for Debian 12, Ubuntu 22.04 or newer (`sudo apt install ./simado_*.deb`); `Simado-0.2.1-x86_64.AppImage` to make executable and start; `simado-0.2.1-linux-x64.tar.gz` to unpack and start.
+
+**New in 0.2.1**
+
+- A right click on a tab opens a menu: close this tab, all tabs, those to its right or to its left, or all that are saved. Closing several asks about each one with changes.
 
 **New in 0.2.0**
 
@@ -17,7 +21,7 @@ Simado 0.2.0 for Windows (64-bit) and Linux: a simple Markdown editor with the t
 **What it does**
 
 - Text and preview side by side, or only one of them, with a switch in the bar. They scroll together: the heading, paragraph or table at the top of one is at the top of the other.
-- Several files open at once, each in a tab. "Open recent" in the menu lists the last ten files; "Clear list" empties it.
+- Several files open at once, each in a tab, with a menu on the tab to close several at once. "Open recent" in the menu lists the last ten files; "Clear list" empties it.
 - The preview knows headings, lists, task lists, tables, quotes, code, links and pictures that lie next to the file.
 - Formulas in LaTeX: `$a^2 + b^2$` inside a line, `$$…$$` set off, and as a block of their own between two lines of `$$`. A formula with a mistake is shown as its source in red.
 - Settings: light or dark, nine themes (Simado, Solarized, Gruvbox, Nord, Catppuccin, GitHub, Tokyo Night, One, Rosé Pine), English or German, and how the texts are set.
