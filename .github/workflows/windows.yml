@@ -49,6 +49,14 @@ jobs:
           for dll in msvcp140.dll vcruntime140.dll vcruntime140_1.dll; do
             cp "/c/Windows/System32/$dll" build/windows/x64/runner/Release/
           done
+      # Before anything is packed: the app starts, and closing its window
+      # ends it without a crash, empty and with a file open.
+      - name: Start and close
+        shell: pwsh
+        run: |
+          $exe = "build\windows\x64\runner\Release\simado.exe"
+          ./tool/check_windows_exit.ps1 $exe
+          ./tool/check_windows_exit.ps1 $exe -Files README.md
       - name: Installer
         shell: pwsh
         run: |
