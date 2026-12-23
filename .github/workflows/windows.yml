@@ -57,8 +57,15 @@ jobs:
           $exe = "build\windows\x64\runner\Release\simado.exe"
           ./tool/check_windows_exit.ps1 $exe
           ./tool/check_windows_exit.ps1 $exe -Files README.md
-          ./tool/check_windows_exit.ps1 $exe -Quit
-          ./tool/check_windows_exit.ps1 $exe -Files README.md -Quit
+          ./tool/check_windows_exit.ps1 $exe -Quit -Picture build\exit_check.png
+          ./tool/check_windows_exit.ps1 $exe -Files README.md -Quit -Picture build\exit_check.png
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: exit-check-screen
+          path: build/exit_check.png
+          retention-days: 3
+          if-no-files-found: ignore
       - name: Installer
         shell: pwsh
         run: |

@@ -10,10 +10,33 @@ param(
   # Files to open at the start; none for the empty window.
   [string[]] $Files = @(),
   # End it with "Quit" (Ctrl+Q), not by closing the window.
-  [switch] $Quit
+  [switch] $Quit,
+  # Where to save a picture of the screen if the app does not end.
+  [string] $Picture = ''
 )
 
 $ErrorActionPreference = 'Stop'
+$user32 = Add-Type -PassThru -Name User32 -Namespace SimadoCheck -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool IsWindow(IntPtr window);
+[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, int[] rect);
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
+'@
+
+# Saves what is on the screen, to see afterwards why something did not work.
+function Save-Screen([string] $path) {
+  try {
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    $area = [Windows.Forms.SystemInformation]::VirtualScreen
+    $bitmap = New-Object Drawing.Bitmap $area.Width, $area.Height
+    $graphics = [Drawing.Graphics]::FromImage($bitmap)
+    $graphics.CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size)
+    $bitmap.Save($path)
+    Write-Host "Screen saved to $path."
+  } catch {
+    Write-Host "No picture of the screen: $_"
+  }
+}
 $started = Get-Date
 $start = @{ FilePath = $Exe; PassThru = $true }
 if ($Files.Count -gt 0) { $start.ArgumentList = $Files }
@@ -35,13 +58,17 @@ $handle = $app.MainWindowHandle
 Start-Sleep -Seconds 5
 
 if ($Quit) {
-  $shell = New-Object -ComObject WScript.Shell
-  if (!$shell.AppActivate($app.Id)) {
-    $app.Kill()
-    throw 'The window could not be brought to the front for Ctrl+Q.'
-  }
+  # A click into the text, so that the window is in front and has the
+  # keys; then the key of "Quit".
+  $rect = New-Object int[] 4
+  $null = $user32::GetWindowRect($handle, $rect)
+  $x = $rect[0] + [int](($rect[2] - $rect[0]) / 4)
+  $y = $rect[1] + [int](($rect[3] - $rect[1]) / 2)
+  $null = $user32::SetCursorPos($x, $y)
+  $user32::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+  $user32::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
   Start-Sleep -Seconds 1
-  $shell.SendKeys('^q')
+  (New-Object -ComObject WScript.Shell).SendKeys('^q')
 } else {
   $null = $app.CloseMainWindow()
 }
@@ -52,11 +79,10 @@ if ($ended) {
 } else {
   # Still there. With its window gone it hangs while shutting down; with
   # the window still open it never got the message or the key.
-  $window = Add-Type -PassThru -Name Window -Namespace SimadoCheck -MemberDefinition `
-    '[DllImport("user32.dll")] public static extern bool IsWindow(IntPtr window);'
-  $open = $window::IsWindow($handle)
+  $open = $user32::IsWindow($handle)
   $app.Refresh()
   Write-Host "Not ended after 30 seconds. Window still open: $open. Responding: $($app.Responding)."
+  if ($Picture) { Save-Screen $Picture }
   $app.Kill()
 }
 
